@@ -284,9 +284,9 @@ struct AppCommands: Commands {
         }
         CommandGroup(after: .sidebar) {
             Button("2D View") { model.viewMode = .twoD }
-                .keyboardShortcut("2", modifiers: .control)
+                .keyboardShortcut("2", modifiers: .option)
             Button("3D View") { model.viewMode = .threeD }
-                .keyboardShortcut("3", modifiers: .control)
+                .keyboardShortcut("3", modifiers: .option)
             Divider()
         }
         CommandGroup(replacing: .help) {

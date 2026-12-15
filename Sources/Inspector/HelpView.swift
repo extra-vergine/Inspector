@@ -269,7 +269,7 @@ extension HelpTopic {
     ])
 
     static let threeD = HelpTopic(id: "3d", title: "3D View", symbol: "cube", blocks: [
-        .text("Switch with the 2D / 3D control in the left panel, or ⌃2 and ⌃3."),
+        .text("Switch with the 2D / 3D control in the left panel, or ⌥2 and ⌥3."),
         .keys([
             ("Drag", "Rotate"),
             ("Scroll or pinch", "Zoom"),
@@ -328,7 +328,7 @@ extension HelpTopic {
         ]),
         .heading("View"),
         .keys([
-            ("⌃2 / ⌃3", "2D / 3D view"),
+            ("⌥2 / ⌥3", "2D / 3D view"),
             ("⌘+ / ⌘−", "Zoom in / out"),
             ("⌘0", "Zoom to fit"),
             ("Arrow keys", "Pan (with ⇧ further)"),

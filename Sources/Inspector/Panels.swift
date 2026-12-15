@@ -55,7 +55,7 @@ struct LayerPanel: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .controlSize(.large)
-            .help("Switch between the 2D (⌃2) and 3D (⌃3) views")
+            .help("Switch between the 2D (⌥2) and 3D (⌥3) views")
             .padding([.horizontal, .bottom], 8)
         }
     }
