@@ -68,14 +68,50 @@ enum SidePanel: String, CaseIterable {
     case findings = "Findings", details = "Details"
 }
 
-enum FindingFilter: String, CaseIterable {
-    case all = "All", errors = "Errors", warnings = "Warnings"
+/// The findings source the Findings panel shows: KiCad's DRC, the KiCad rules, or one fab.
+/// Picking a fab also makes it the fab the board is checked against.
+enum FindingsSource: String, CaseIterable {
+    case kicadDRC, kicadRules, jlcpcb, pcbway
+
+    /// The fab profile id, for the fab choices.
+    var fabID: String? {
+        switch self {
+        case .jlcpcb: return "jlcpcb"
+        case .pcbway: return "pcbway"
+        case .kicadDRC, .kicadRules: return nil
+        }
+    }
+
+    var badge: FindingSource {
+        switch self {
+        case .kicadDRC: return .kicadDRC
+        case .kicadRules: return .kicadRules
+        case .jlcpcb: return .jlcpcb
+        case .pcbway: return .pcbway
+        }
+    }
+
+    func includes(_ suite: CheckSuite) -> Bool {
+        switch (self, suite) {
+        case (.kicadDRC, .kicadDRC), (.kicadRules, .kicad): return true
+        case (.jlcpcb, .fab(let id, _)), (.pcbway, .fab(let id, _)): return id == fabID
+        default: return false
+        }
+    }
+}
+
+/// Which severities the findings list shows; each can be on or off.
+struct FindingFilter: Equatable {
+    var errors = true
+    var warnings = true
+    /// Findings that are neither errors nor warnings (notes).
+    var violations = true
 
     func includes(_ f: Finding) -> Bool {
-        switch self {
-        case .all: return true
-        case .errors: return f.severity == .error
-        case .warnings: return f.severity == .warning
+        switch f.severity {
+        case .error: return errors
+        case .warning: return warnings
+        case .info: return violations
         }
     }
 }
@@ -198,7 +234,8 @@ final class BoardModel: ObservableObject {
     /// The fab profiles bundled with the app.
     let fabProfiles = FabProfiles.bundled()
     /// The fab to check against, or `kicadOnly`. Remembered between launches.
-    @Published var fabProfileID: String = UserDefaults.standard.string(forKey: "fabProfile") ?? "jlcpcb" {
+    @Published var fabProfileID: String = FindingsSource(rawValue: UserDefaults.standard.string(forKey: "findingsSource") ?? "")?.fabID
+        ?? UserDefaults.standard.string(forKey: "fabProfile") ?? "jlcpcb" {
         didSet {
             UserDefaults.standard.set(fabProfileID, forKey: "fabProfile")
             if oldValue != fabProfileID { runChecks() }
@@ -209,7 +246,15 @@ final class BoardModel: ObservableObject {
     @Published private(set) var isChecking = false
     private var checkGeneration = 0
     @Published var selectedFindingID: Int?
-    @Published var findingFilter: FindingFilter = .all
+    @Published var findingFilter = FindingFilter()
+    /// The source the Findings panel shows. Remembered between launches.
+    @Published var findingsSource: FindingsSource = FindingsSource(rawValue: UserDefaults.standard.string(forKey: "findingsSource") ?? "") ?? .kicadRules {
+        didSet {
+            UserDefaults.standard.set(findingsSource.rawValue, forKey: "findingsSource")
+            if let fab = findingsSource.fabID, fab != fabProfileID { fabProfileID = fab }
+            if let f = selectedFinding, !findingsSource.includes(f.suite) { selectedFindingID = nil }
+        }
+    }
     @Published var sidePanel: SidePanel = .findings
     @Published var focusRequest: FocusRequest?
 
@@ -508,14 +553,22 @@ final class BoardModel: ObservableObject {
         }
     }
 
-    /// The findings shown in the list, grouped the way the list shows them:
-    /// KiCad rules first, then the fab; within each, by kind of check.
+    /// The findings of the chosen source, before the severity filter.
+    var sourceFindings: [Finding] {
+        allFindings.filter { findingsSource.includes($0.suite) }
+    }
+
+    /// The findings shown in the list: the chosen source only, grouped by kind of check.
     var findingGroups: [FindingGroup] {
         guard let report else { return [] }
-        let shown = allFindings.filter { findingFilter.includes($0) }
-        var suites: [CheckSuite] = [.kicad]
-        if let p = report.profile { suites.append(.fab(id: p.id, name: p.name)) }
-        if drcFindings != nil { suites.append(.kicadDRC) }
+        let shown = sourceFindings.filter { findingFilter.includes($0) }
+        var suites: [CheckSuite] = []
+        switch findingsSource {
+        case .kicadRules: suites = [.kicad]
+        case .kicadDRC: if drcFindings != nil { suites = [.kicadDRC] }
+        case .jlcpcb, .pcbway:
+            if let p = report.profile, p.id == findingsSource.fabID { suites = [.fab(id: p.id, name: p.name)] }
+        }
         return suites.map { suite in
             let mine = shown.filter { $0.suite == suite }
             let kinds = CheckKind.allCases.compactMap { kind -> FindingGroup.Kind? in
