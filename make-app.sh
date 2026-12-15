@@ -120,18 +120,42 @@ case "$MODE" in
         echo "Signed for this Mac, sandbox on."
         ;;
     --notarize)
+        # Apple's servers are needed three times (time stamp, notary service, staple). A short
+        # network drop should not end the run, so each step tries again a few times.
+        retry() {
+            local n
+            for n in 1 2 3 4 5; do
+                "$@" && return 0
+                [ $n -lt 5 ] && { echo "…no answer from Apple, trying again in 15 seconds ($n/5)"; sleep 15; }
+            done
+            return 1
+        }
         # Hardened runtime and a secure timestamp are what notarization requires.
-        codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+        if ! retry codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"; then
+            echo "error: could not get a time stamp from Apple (timestamp.apple.com). Check the network and run again."
+            exit 1
+        fi
         codesign --verify --strict --verbose=2 "$APP"
         ZIP="$OUT/$APP_NAME.zip"
         rm -f "$ZIP"
         ditto -c -k --keepParent "$APP" "$ZIP"
-        echo "Sending to Apple for notarization… this usually takes a few minutes."
-        if ! xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait; then
-            echo "error: notarization failed. If it says the profile is missing, see AppStore/README.md, step 3."
+        echo "Sending to Apple for notarization…"
+        SUBMIT_LOG="$OUT/notary-submit.txt"
+        if ! retry sh -c 'xcrun notarytool submit "$1" --keychain-profile "$2" | tee "$3"' _ "$ZIP" "$NOTARY_PROFILE" "$SUBMIT_LOG"; then
+            echo "error: could not send the app to Apple. If it says the profile is missing, see AppStore/README.md, step 3."
             exit 1
         fi
-        xcrun stapler staple "$APP"
+        SUBMISSION="$(sed -n 's/^ *id: *//p' "$SUBMIT_LOG" | head -1)"
+        [ -n "$SUBMISSION" ] || { echo "error: Apple did not return a submission id."; exit 1; }
+        echo "Waiting for Apple (usually a few minutes)…"
+        retry xcrun notarytool wait "$SUBMISSION" --keychain-profile "$NOTARY_PROFILE" || true
+        STATUS="$(retry xcrun notarytool info "$SUBMISSION" --keychain-profile "$NOTARY_PROFILE" | sed -n 's/^ *status: *//p' | head -1 || true)"
+        if [ "$STATUS" != "Accepted" ]; then
+            echo "error: notarization status is \"${STATUS:-unknown}\" (submission $SUBMISSION). Apple's report:"
+            xcrun notarytool log "$SUBMISSION" --keychain-profile "$NOTARY_PROFILE" || true
+            exit 1
+        fi
+        retry xcrun stapler staple "$APP"
         rm -f "$ZIP"
         ditto -c -k --keepParent "$APP" "$ZIP"
         spctl --assess --type execute --verbose "$APP"
