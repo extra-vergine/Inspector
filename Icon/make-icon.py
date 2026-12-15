@@ -48,14 +48,19 @@ def foreground():
         d.ellipse([s(x - r), s(y - r), s(x + r), s(y + r)], fill=GOLD)
         d.ellipse([s(x - hole), s(y - hole), s(x + hole), s(y + hole)], fill=HOLE)
 
-    # The PCB tracks of the earlier icon, with 45° bends, running off the edges.
+    # The PCB tracks of the earlier icon, with 45° bends, running off the edges: one coming
+    # down from the top, and three coming up from the bottom.
     T = 20
-    line([(-20, 300), (150, 300), (210, 360), (210, 420)], TRACK, T); via(210, 420)
-    line([(-20, 390), (100, 390), (140, 430), (140, 600)], TRACK, T); via(140, 600)
-    line([(-20, 740), (170, 740), (230, 680)], TRACK, T); via(230, 680)
-    line([(560, -20), (560, 180), (620, 240), (1044, 240)], TRACK, T); via(760, 240)
-    line([(680, -20), (680, 130), (720, 170), (1044, 170)], TRACK, T)
-    line([(470, 1044), (470, 860)], TRACK, T); via(470, 860)
+    line([(470, -20), (470, 164)], TRACK, T); via(470, 164)
+
+    def up(pts):
+        # The earlier icon's left-hand tracks, turned to come up from the bottom edge, left of
+        # the campfire.
+        return [(y - 230, N - x) for x, y in pts]
+
+    line(up([(-20, 300), (150, 300), (210, 360), (210, 420)]), TRACK, T); via(*up([(210, 420)])[0])
+    line(up([(-20, 390), (100, 390), (140, 430), (140, 600)]), TRACK, T); via(*up([(140, 600)])[0])
+    line(up([(-20, 740), (170, 740), (230, 680)]), TRACK, T); via(*up([(230, 680)])[0])
 
     # A soft shadow under the tracks and the letter, so they stand out from the artwork.
     letter = Image.new("RGBA", (W, W), (0, 0, 0, 0))
