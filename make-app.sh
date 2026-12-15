@@ -23,7 +23,7 @@ BUILD="${BUILD:-$(date +%Y%m%d%H%M)}"
 OUT=".build/app"
 APP="$OUT/$APP_NAME.app"
 ENTITLEMENTS="AppStore/Inspector.entitlements"
-NOTARY_PROFILE="${NOTARY_PROFILE:-pcb-review}"
+NOTARY_PROFILE="${NOTARY_PROFILE:-inspector}"
 
 # A signed build needs its certificate before the long compile, so check that first.
 IDENTITY=""
