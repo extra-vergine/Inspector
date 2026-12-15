@@ -1,6 +1,6 @@
 # Draws the Inspector app icon: the mountain and campfire artwork from René's Vector app icon
 # (without its Bézier curves), the PCB tracks and gold vias of the earlier PCB Review icon,
-# and a capital "I" in the Space Age font in the center.
+# and the letters IN in the Space Age font in the center.
 # Usage: python3 Icon/make-icon.py <output folder> [path to the Space Age .ttf]
 #   writes foreground.png (for Icon/AppIcon.icon), full.png (square artwork) and
 #   AppIcon.png (legacy macOS tile, for Sources/Inspector/Resources/AppIcon.png).
@@ -13,6 +13,8 @@ S = 4            # supersampling
 N = 1024
 out = sys.argv[1]
 font_path = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/Library/Fonts/space age.ttf")
+# Typed "In": in Space Age the lowercase n is the diagonal N shape, so this reads as IN.
+TEXT = sys.argv[3] if len(sys.argv) > 3 else "In"
 
 TRACK = (255, 255, 255, 215)
 GOLD = (226, 184, 96, 255)
@@ -48,9 +50,9 @@ def foreground():
 
     # The PCB tracks of the earlier icon, with 45° bends, running off the edges.
     T = 20
-    line([(-20, 330), (250, 330), (330, 410), (330, 470)], TRACK, T); via(330, 470)
-    line([(-20, 420), (200, 420), (250, 470), (250, 600)], TRACK, T); via(250, 600)
-    line([(-20, 720), (240, 720), (330, 630)], TRACK, T); via(330, 630)
+    line([(-20, 300), (150, 300), (210, 360), (210, 420)], TRACK, T); via(210, 420)
+    line([(-20, 390), (100, 390), (140, 430), (140, 600)], TRACK, T); via(140, 600)
+    line([(-20, 740), (170, 740), (230, 680)], TRACK, T); via(230, 680)
     line([(560, -20), (560, 180), (620, 240), (1044, 240)], TRACK, T); via(760, 240)
     line([(680, -20), (680, 130), (720, 170), (1044, 170)], TRACK, T)
     line([(470, 1044), (470, 860)], TRACK, T); via(470, 860)
@@ -58,14 +60,15 @@ def foreground():
     # A soft shadow under the tracks and the letter, so they stand out from the artwork.
     letter = Image.new("RGBA", (W, W), (0, 0, 0, 0))
     ld = ImageDraw.Draw(letter)
-    # Size the font so the letter is 460 px tall.
+    # Size the font so the text is at most 460 px tall and 640 px wide.
     probe = ImageFont.truetype(font_path, 1000)
-    pb = ld.textbbox((0, 0), "I", font=probe)
-    font = ImageFont.truetype(font_path, int(1000 * s(460) / (pb[3] - pb[1])))
-    box = ld.textbbox((0, 0), "I", font=font)
+    pb = ld.textbbox((0, 0), TEXT, font=probe)
+    k = min(s(460) / (pb[3] - pb[1]), s(600) / (pb[2] - pb[0]))
+    font = ImageFont.truetype(font_path, int(1000 * k))
+    box = ld.textbbox((0, 0), TEXT, font=font)
     x = (W - (box[2] - box[0])) / 2 - box[0]
     y = (W - (box[3] - box[1])) / 2 - box[1]
-    ld.text((x, y), "I", font=font, fill=LETTER)
+    ld.text((x, y), TEXT, font=font, fill=LETTER)
     im.alpha_composite(letter)
 
     shadow = Image.new("RGBA", (W, W), (0, 0, 0, 0))
