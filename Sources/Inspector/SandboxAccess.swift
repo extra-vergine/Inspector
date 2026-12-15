@@ -3,12 +3,12 @@ import KiCadKit
 
 /// Finds the files that ship with the app (placeholder picture, badge logos).
 ///
-/// In the built app (`make-app.sh`) they sit in `Contents/Resources/PCBReview`, which is
+/// In the built app (`make-app.sh`) they sit in `Contents/Resources/Inspector`, which is
 /// where macOS code signing and the App Store want them. With `swift run` they come from
 /// SwiftPM's own resource bundle.
 enum AppResources {
     static func url(forResource name: String, withExtension ext: String, subdirectory: String? = nil) -> URL? {
-        if let base = Bundle.main.resourceURL?.appendingPathComponent("PCBReview", isDirectory: true) {
+        if let base = Bundle.main.resourceURL?.appendingPathComponent("Inspector", isDirectory: true) {
             let dir = subdirectory.map { base.appendingPathComponent($0, isDirectory: true) } ?? base
             let url = dir.appendingPathComponent(name).appendingPathExtension(ext)
             if FileManager.default.fileExists(atPath: url.path) { return url }
@@ -94,7 +94,7 @@ enum SandboxAccess {
         panel.allowsMultipleSelection = false
         panel.directoryURL = folder
         panel.prompt = "Allow"
-        panel.message = "PCB Review needs access to the folder \"\(folder.lastPathComponent)\" to read the .kicad_pro, .kicad_dru and 3D models next to the board. Click Allow (or choose a folder above it)."
+        panel.message = "Inspector needs access to the folder \"\(folder.lastPathComponent)\" to read the .kicad_pro, .kicad_dru and 3D models next to the board. Click Allow (or choose a folder above it)."
         guard panel.runModal() == .OK, let chosen = panel.url?.standardizedFileURL else {
             declined.insert(folder.path)
             return

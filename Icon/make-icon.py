@@ -1,8 +1,8 @@
-# Draws the PCB Review app icon: a black solder mask board with white silkscreen,
+# Draws the Inspector app icon: a black solder mask board with white silkscreen,
 # a few copper traces under the mask, gold (ENIG) vias, and a silkscreen magnifier with a check mark.
 # Usage: python3 Icon/make-icon.py <output folder>
 #   writes foreground.png (for Icon/AppIcon.icon), full.png (square artwork) and
-#   AppIcon.png (legacy macOS tile, for Sources/PCBReview/Resources/AppIcon.png).
+#   AppIcon.png (legacy macOS tile, for Sources/Inspector/Resources/AppIcon.png).
 import sys, os
 from PIL import Image, ImageDraw
 

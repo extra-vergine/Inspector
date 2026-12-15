@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import KiCadKit
 
-/// The right-hand side: the findings list or the inspector.
+/// The right-hand side: the findings list or the board and item details.
 struct SidePanelView: View {
     @EnvironmentObject var model: BoardModel
 
@@ -19,7 +19,7 @@ struct SidePanelView: View {
             Divider()
             switch model.sidePanel {
             case .findings: FindingsPanel()
-            case .inspector: InspectorPanel()
+            case .details: DetailsPanel()
             }
         }
     }

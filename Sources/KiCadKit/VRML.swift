@@ -331,7 +331,7 @@ public enum ModelConversion {
         let stamp = Int((attrs?[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0)
         let size = (attrs?[.size] as? NSNumber)?.intValue ?? 0
         let name = board.deletingPathExtension().lastPathComponent
-        return caches.appendingPathComponent("PCBReview/models/\(name)-\(stamp)-\(size)", isDirectory: true)
+        return caches.appendingPathComponent("Inspector/models/\(name)-\(stamp)-\(size)", isDirectory: true)
     }
 
     public static func arguments(board: URL, folder: URL) -> [String] {

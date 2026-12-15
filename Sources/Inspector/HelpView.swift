@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The built-in help: Help › PCB Review Help (⌘?) opens a window with a list of topics on
+/// The built-in help: Help › Inspector Help (⌘?) opens a window with a list of topics on
 /// the left, a search field, and the topic on the right.
 enum HelpWindow {
     static let id = "help"
@@ -139,11 +139,11 @@ struct HelpTopicView: View {
 
 extension HelpTopic {
     static let all: [HelpTopic] = [
-        gettingStarted, window, navigating, layers, findings, inspector, find, measure, rulers, threeD, export, settings, shortcuts,
+        gettingStarted, window, navigating, layers, findings, details, find, measure, rulers, threeD, export, settings, shortcuts,
     ]
 
     static let gettingStarted = HelpTopic(id: "start", title: "Getting Started", symbol: "star", blocks: [
-        .text("PCB Review opens a KiCad board file and checks it, without changing the file. Use it to look over a board before you send it to a fab."),
+        .text("Inspector opens a KiCad board file and checks it, without changing the file. Use it to look over a board before you send it to a fab."),
         .heading("Open a board"),
         .bullets([
             "Choose File › Open Board… (⌘O), click Open Board… in the empty window, or drop a .kicad_pcb file onto the window.",
@@ -171,7 +171,7 @@ extension HelpTopic {
         .heading("Middle"),
         .text("The board, in 2D or 3D. The tabs above it show all active layers, or one copper layer at a time (⌘1, ⌘2, …). The bar at the bottom shows the pointer position, the origin and the net under the pointer."),
         .heading("Right panel"),
-        .text("Two parts, switched at the top: Findings (the check results) and Inspector (details of the board and of the item you click)."),
+        .text("Two parts, switched at the top: Findings (the check results) and Details (details of the board and of the item you click)."),
     ])
 
     static let navigating = HelpTopic(id: "navigate", title: "Moving Around the Board", symbol: "hand.draw", blocks: [
@@ -184,7 +184,7 @@ extension HelpTopic {
             ("Arrow keys", "Pan (with ⇧ further)"),
             ("⌘+  /  ⌘−", "Zoom in / out (also ⌘ numpad + and ⌘⇧1)"),
             ("⌘0", "Zoom to fit"),
-            ("Click", "Select an item and show it in the Inspector"),
+            ("Click", "Select an item and show it in the Details panel"),
             ("Esc", "Clear the selection"),
         ]),
         .heading("Flip and side"),
@@ -232,8 +232,8 @@ extension HelpTopic {
         ]),
     ])
 
-    static let inspector = HelpTopic(id: "inspector", title: "Inspector", symbol: "info.circle", blocks: [
-        .text("Click Inspector at the top of the right panel."),
+    static let details = HelpTopic(id: "details", title: "Details Panel", symbol: "info.circle", blocks: [
+        .text("Click Details at the top of the right panel."),
         .bullets([
             "With nothing selected, it shows the board: revision, size, thickness, copper layers, how many footprints, pads, tracks, vias, zones and nets, the net classes and the custom rules, and any warnings from reading the files.",
             "Click a pad, via, track, zone or component on the board to see its details and its net.",
@@ -306,7 +306,7 @@ extension HelpTopic {
     ])
 
     static let settings = HelpTopic(id: "settings", title: "Settings", symbol: "gearshape", blocks: [
-        .text("PCB Review › Settings (⌘,) has three tabs:"),
+        .text("Inspector › Settings (⌘,) has three tabs:"),
         .bullets([
             "General: Light, Dark or System appearance, and the default ruler units.",
             "3D Input: what the trackpad swipe and each mouse button do (rotate, pan or zoom), zoom direction and speed.",
@@ -324,7 +324,7 @@ extension HelpTopic {
             ("⌘W", "Close Board"),
             ("⇧⌘P", "Page Setup"),
             ("⌘P", "Print"),
-            ("⌘?", "PCB Review Help"),
+            ("⌘?", "Inspector Help"),
         ]),
         .heading("View"),
         .keys([

@@ -1,4 +1,4 @@
-# PCB Review
+# Inspector
 
 A personal macOS app (Swift/SwiftUI) for reviewing KiCad 10 board files.
 
@@ -12,7 +12,7 @@ Planned:
 
 - `Sources/KiCadKit`: the reader library (no UI). Parses `.kicad_pcb`, `.kicad_pro` and `.kicad_dru` into a board model in absolute millimeter coordinates.
 - `Sources/kicad-inspect`: a small command line tool that prints a summary of a board.
-- `Sources/PCBReview`: the SwiftUI macOS app (board view, layers, inspector). Built only on macOS.
+- `Sources/Inspector`: the SwiftUI macOS app (board view, layers, findings and details). Built only on macOS.
 - `Tests/KiCadKitTests`: tests against the THRH_Node (Roomy v4) sample board.
 
 ```sh
@@ -23,10 +23,10 @@ swift run kicad-inspect Tests/KiCadKitTests/Fixtures/THRH_Node.kicad_pcb
 ## Running the app (macOS)
 
 ```sh
-swift run PCBReview Tests/KiCadKitTests/Fixtures/THRH_Node.kicad_pcb
+swift run Inspector Tests/KiCadKitTests/Fixtures/THRH_Node.kicad_pcb
 ```
 
-Or open `Package.swift` in Xcode and run the `PCBReview` scheme, then use File › Open Board (⌘O) or File › Open Recent.
+Or open `Package.swift` in Xcode and run the `Inspector` scheme, then use File › Open Board (⌘O) or File › Open Recent.
 
 Navigation: pinch, ⌘-scroll, ⌘+ (also ⌘ numpad + or ⌘⇧1) / ⌘− to zoom (a mouse wheel zooms directly), two-finger scroll, drag or the arrow keys to pan (Shift moves further), ⌘0 to fit, click to select, Esc to clear the selection.
 
@@ -39,7 +39,7 @@ Navigation: pinch, ⌘-scroll, ⌘+ (also ⌘ numpad + or ⌘⇧1) / ⌘− to z
 - 2D / 3D switch above the board. In 3D the viewfinder becomes a view cube: click a face to look from that side, the house returns to the home view, the eye switches between perspective and orthographic.
 - File: Page Setup (⇧⌘P), Print (⌘P), and Export to PDF (true scale), PNG, SVG, HP-GL, GLB and USDZ.
 
-Help › PCB Review Help (⌘?) opens the built-in help: every feature by topic, a search field, and a page of keyboard shortcuts (also Help › Keyboard Shortcuts). The text lives in `Sources/PCBReview/HelpView.swift`; update it when a feature changes.
+Help › Inspector Help (⌘?) opens the built-in help: every feature by topic, a search field, and a page of keyboard shortcuts (also Help › Keyboard Shortcuts). The text lives in `Sources/Inspector/HelpView.swift`; update it when a feature changes.
 
 ## Design checks
 
@@ -66,4 +66,4 @@ On the Mac, in Terminal, in the project folder:
 ./make-app.sh
 ```
 
-This builds a release version, makes `PCB Review.app` with its icon and copies it to `/Applications`. Start it from Launchpad or the Applications folder, and keep it in the Dock (right-click its icon › Options › Keep in Dock). Run the script again after downloading a new version.
+This builds a release version, makes `Inspector.app` with its icon and copies it to `/Applications`. Start it from Launchpad or the Applications folder, and keep it in the Dock (right-click its icon › Options › Keep in Dock). Run the script again after downloading a new version.

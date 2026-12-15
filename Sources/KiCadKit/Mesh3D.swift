@@ -173,7 +173,7 @@ public enum GLBWriter {
         }
 
         var json: [String: Any] = [
-            "asset": ["version": "2.0", "generator": "PCB Review"],
+            "asset": ["version": "2.0", "generator": "Inspector"],
             "scene": 0,
             "scenes": [["nodes": [0]]],
             "nodes": [["mesh": 0, "name": mesh.name]],

@@ -1005,7 +1005,7 @@ enum ComponentModels {
         guard let body = ComponentBody(fp) else { return nil }
         let h = 0.0002
         let slab = SCNBox(width: CGFloat(body.width / 1000), height: CGFloat(h), length: CGFloat(body.height / 1000), chamferRadius: 0)
-        // Named by the part, so a click on the mark opens it in the Inspector.
+        // Named by the part, so a click on the mark opens it in the Details panel.
         let holder = SCNNode()
         holder.name = fp.reference
         holder.addChildNode(missingMarker(for: SCNNode(geometry: slab)))

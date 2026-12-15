@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import KiCadKit
 
 @main
-struct PCBReviewApp: App {
+struct InspectorApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     // Each window (or tab) has its own board; the menus use these only while no board window is focused.
     @StateObject private var idleModel = BoardModel()
@@ -12,7 +12,7 @@ struct PCBReviewApp: App {
     @StateObject private var idleThreeD = ThreeDController()
 
     var body: some Scene {
-        WindowGroup("PCB Review", id: BoardTabs.windowID) {
+        WindowGroup("Inspector", id: BoardTabs.windowID) {
             BoardWindow()
         }
         .commands {
@@ -21,7 +21,7 @@ struct PCBReviewApp: App {
         Settings {
             SettingsView()
         }
-        Window("PCB Review Help", id: HelpWindow.id) {
+        Window("Inspector Help", id: HelpWindow.id) {
             HelpView()
         }
         .defaultSize(width: 900, height: 640)
@@ -62,7 +62,7 @@ struct BoardWindow: View {
                         incoming = nil
                     }
                 } else if !BoardTabs.launchArgumentUsed {
-                    // `swift run PCBReview path/to/board.kicad_pcb` opens that board in the first window.
+                    // `swift run Inspector path/to/board.kicad_pcb` opens that board in the first window.
                     BoardTabs.launchArgumentUsed = true
                     let args = CommandLine.arguments.dropFirst().filter { $0.hasSuffix(".kicad_pcb") }
                     if let path = args.first { model.open(URL(fileURLWithPath: path)) }
@@ -215,9 +215,9 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("About PCB Review") {
+            Button("About Inspector") {
                 NSApp.orderFrontStandardAboutPanel(options: [
-                    .applicationName: "PCB Review",
+                    .applicationName: "Inspector",
                     .applicationVersion: "0.3",
                     NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© René Nessler",
                 ])
@@ -296,7 +296,7 @@ struct AppCommands: Commands {
             Divider()
         }
         CommandGroup(replacing: .help) {
-            Button("PCB Review Help") {
+            Button("Inspector Help") {
                 openWindow(id: HelpWindow.id)
             }
             .keyboardShortcut("?", modifiers: .command)
@@ -587,7 +587,7 @@ struct EmptyStateView: View {
                     Button("Open Board…") { model.showOpenPanel() }
                         .controlSize(.large)
                         .keyboardShortcut(.defaultAction)
-                    Button("New to PCB Review? Open the Help (⌘?)") {
+                    Button("New to Inspector? Open the Help (⌘?)") {
                         HelpNavigator.shared.topicID = HelpTopic.gettingStarted.id
                         openWindow(id: HelpWindow.id)
                     }
