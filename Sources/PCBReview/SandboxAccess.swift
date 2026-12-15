@@ -94,7 +94,7 @@ enum SandboxAccess {
         panel.allowsMultipleSelection = false
         panel.directoryURL = folder
         panel.prompt = "Allow"
-        panel.message = "PCB Review needs access to the folder \"\(folder.lastPathComponent)\" to read the .kicad_pro, .kicad_dru and 3D models next to the board. Click Allow (or choose a folder above it)."
+        panel.message = "Inspector needs access to the folder \"\(folder.lastPathComponent)\" to read the .kicad_pro, .kicad_dru and 3D models next to the board. Click Allow (or choose a folder above it)."
         guard panel.runModal() == .OK, let chosen = panel.url?.standardizedFileURL else {
             declined.insert(folder.path)
             return
