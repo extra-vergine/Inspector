@@ -92,7 +92,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
     <key>CFBundleName</key><string>$APP_NAME</string>
     <key>CFBundleDisplayName</key><string>$APP_NAME</string>
-    <key>CFBundleIdentifier</key><string>com.extra-vergine.inspector</string>
+    <key>CFBundleIdentifier</key><string>com.renenessler.Inspector</string>
     <key>CFBundleExecutable</key><string>Inspector</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     $ICON_NAME_KEY
