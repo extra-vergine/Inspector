@@ -217,7 +217,7 @@ extension HelpTopic {
         .heading("Reading the list"),
         .bullets([
             "Under the radio buttons: the blue Σ is the total number of findings for that source, the red mark counts errors and the orange mark counts warnings.",
-            "Errors, Warnings and Violations are on/off buttons that show or hide those findings in the list. Violations are the findings that are neither errors nor warnings: custom rules from the .kicad_dru that Inspector can't check itself, and KiCad DRC items marked excluded.",
+            "Errors, Warnings and Violations are on/off buttons that show or hide findings in the list. Errors and Warnings go by severity; Violations shows or hides KiCad DRC's Violations group.",
             "Below the Run Tests Again and Export PDF Report buttons are the date and time of the last run and how many seconds it took.",
             "Click a finding to zoom to it; its items flash red on the board. The details below the list show the rule, the measured value and the limit.",
             "A question mark means the fab's value was not confirmed word for word on its page, so it gives a warning rather than an error. Silkscreen limits also give warnings.",
