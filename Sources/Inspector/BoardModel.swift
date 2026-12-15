@@ -100,18 +100,19 @@ enum FindingsSource: String, CaseIterable {
     }
 }
 
-/// Which severities the findings list shows; each can be on or off.
+/// What the findings list shows; each can be on or off.
 struct FindingFilter: Equatable {
     var errors = true
     var warnings = true
-    /// Findings that are neither errors nor warnings (notes).
+    /// KiCad DRC's "Violations" group (kicad-cli's `violations` section).
     var violations = true
 
     func includes(_ f: Finding) -> Bool {
+        if f.kind == .drcViolation && !violations { return false }
         switch f.severity {
         case .error: return errors
         case .warning: return warnings
-        case .info: return violations
+        case .info: return true
         }
     }
 }
