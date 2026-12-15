@@ -21,6 +21,10 @@ struct PCBReviewApp: App {
         Settings {
             SettingsView()
         }
+        Window("PCB Review Help", id: HelpWindow.id) {
+            HelpView()
+        }
+        .defaultSize(width: 900, height: 640)
     }
 }
 
@@ -291,6 +295,16 @@ struct AppCommands: Commands {
                 .keyboardShortcut("3", modifiers: .control)
             Divider()
         }
+        CommandGroup(replacing: .help) {
+            Button("PCB Review Help") {
+                openWindow(id: HelpWindow.id)
+            }
+            .keyboardShortcut("?", modifiers: .command)
+            Button("Keyboard Shortcuts") {
+                HelpNavigator.shared.topicID = HelpTopic.shortcuts.id
+                openWindow(id: HelpWindow.id)
+            }
+        }
         CommandMenu("Checks") {
             Button("Previous Finding") { model.stepFinding(by: -1) }
                 .keyboardShortcut(.upArrow)
@@ -545,6 +559,7 @@ struct ThreeDArea: View {
 /// Shown in the view area while no board is open: the placeholder picture and an Open button.
 struct EmptyStateView: View {
     @EnvironmentObject var model: BoardModel
+    @Environment(\.openWindow) private var openWindow
     private static let picture: NSImage? = Bundle.module.url(forResource: "Placeholder", withExtension: "jpg").flatMap(NSImage.init(contentsOf:))
 
     var body: some View {
@@ -572,6 +587,12 @@ struct EmptyStateView: View {
                     Button("Open Board…") { model.showOpenPanel() }
                         .controlSize(.large)
                         .keyboardShortcut(.defaultAction)
+                    Button("New to PCB Review? Open the Help (⌘?)") {
+                        HelpNavigator.shared.topicID = HelpTopic.gettingStarted.id
+                        openWindow(id: HelpWindow.id)
+                    }
+                    .buttonStyle(.link)
+                    .font(.callout)
                 }
                 .padding(20)
                 .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
