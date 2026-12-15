@@ -82,7 +82,7 @@ enum BoardTabs {
     static var launchArgumentUsed = false
 
     static func attach(_ window: NSWindow) {
-        guard let host = tabHost, host !== window else { return }
+        guard let host = tabHost, host !== window else { fillScreen(window); return }
         tabHost = nil
         // The tab takes the frame of the window it joins, so the window keeps its size and place.
         let frame = host.frame
@@ -91,6 +91,26 @@ enum BoardTabs {
         window.setFrame(frame, display: true)
         window.makeKeyAndOrderFront(nil)
         holdFrame(frame, of: window)
+    }
+
+    private static let filledWindows = NSHashTable<NSWindow>.weakObjects()
+
+    /// A new board window fills the visible part of the screen the user is working on (the one
+    /// with the pointer), without going into full-screen mode, as in Vector. Done once per
+    /// window, after SwiftUI has set its own default size.
+    static func fillScreen(_ window: NSWindow) {
+        guard !filledWindows.contains(window) else { return }
+        filledWindows.add(window)
+        DispatchQueue.main.async { [weak window] in
+            guard let window, !window.styleMask.contains(.fullScreen),
+                  (window.tabbedWindows?.count ?? 1) <= 1 else { return }
+            let mouse = NSEvent.mouseLocation
+            let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
+                ?? window.screen ?? NSScreen.main
+            guard let frame = screen?.visibleFrame else { return }
+            window.setFrame(frame, display: true)
+            holdFrame(frame, of: window)
+        }
     }
 
     /// SwiftUI gives a new window its default size once more on its first layouts, and the
