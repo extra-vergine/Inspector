@@ -9,7 +9,7 @@
    - Find your Team ID at [developer.apple.com/account](https://developer.apple.com/account) › Membership details.
    - Run (it asks for the app-specific password):
      ```sh
-     xcrun notarytool store-credentials pcb-review --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
+     xcrun notarytool store-credentials inspector --apple-id YOUR_APPLE_ID --team-id 3F2HR8NXJ7
      ```
 4. Build, sign, notarize and staple:
    ```sh
