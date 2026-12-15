@@ -208,14 +208,17 @@ extension HelpTopic {
     static let findings = HelpTopic(id: "findings", title: "Findings and Checks", symbol: "checkmark.shield", blocks: [
         .text("The checks run on their own when a board opens. They are deterministic: the same board always gives the same findings, and every limit comes from a stated source."),
         .heading("Which rules"),
+        .text("The four radio buttons at the top of the panel pick which source the list shows: KiCad DRC, KiCad rules, JLCPCB or PCBWay. Each has its badge next to it."),
         .bullets([
-            "KiCad rules (DRC badge): the board's own rules from the .kicad_pro (board setup minimums, net class clearances) and the .kicad_dru (custom rules; the last matching rule wins, as in KiCad).",
-            "Fab limits (FAB badge): JLCPCB or PCBWay. Pick the fab with the Fab menu at the top of the panel, or choose KiCad rules only. JLCPCB is the default; one fab is checked at a time.",
-            "KiCad DRC cross-check: KiCad's own DRC (kicad-cli, from KiCad in the Applications folder) runs on the same file. Its results are listed in their own section, so you can compare.",
+            "KiCad rules (RULES badge): the board's own rules from the .kicad_pro (board setup minimums, net class clearances) and the .kicad_dru (custom rules; the last matching rule wins, as in KiCad).",
+            "Fab limits (FAB badge): JLCPCB or PCBWay. Picking a fab's radio button also makes it the fab the board is checked against; one fab is checked at a time.",
+            "KiCad DRC (DRC badge): KiCad's own DRC (kicad-cli, from KiCad in the Applications folder) runs on the same file as a cross-check, so you can compare.",
         ]),
         .heading("Reading the list"),
         .bullets([
-            "Red marks are errors, orange are warnings, blue are notes. Click a count, or All / Errors / Warnings, to filter the list.",
+            "Under the radio buttons: the blue Σ is the total number of findings for that source, the red mark counts errors and the orange mark counts warnings.",
+            "Errors, Warnings and Violations are on/off buttons that show or hide findings in the list. Errors and Warnings go by severity; Violations shows or hides KiCad DRC's Violations group.",
+            "Below the Run Tests Again and Export PDF Report buttons are the date and time of the last run and how many seconds it took.",
             "Click a finding to zoom to it; its items flash red on the board. The details below the list show the rule, the measured value and the limit.",
             "A question mark means the fab's value was not confirmed word for word on its page, so it gives a warning rather than an error. Silkscreen limits also give warnings.",
             "A custom rule whose condition the checker doesn't understand is listed under “Rules not checked” instead of being guessed.",

@@ -76,66 +76,86 @@ struct FindingsPanel: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "checkmark.shield")
-                Text("Deterministic checks")
-                Spacer()
-                if model.isChecking || model.isRunningDRC { ProgressView().controlSize(.small) }
-            }
-            .font(.system(size: NSFont.preferredFont(forTextStyle: .headline).pointSize * 1.5, weight: .bold))
-            .padding(.top, 8)
-            Picker("Fab", selection: $model.fabProfileID) {
-                Text("KiCad rules only").tag(BoardModel.kicadOnly)
-                ForEach(model.fabProfiles) { p in
-                    Text("KiCad rules + \(p.name)").tag(p.id)
-                }
-            }
-            if let r = model.report {
-                HStack(spacing: 10) {
-                    count(r.count(.error), .error)
-                    count(r.count(.warning), .warning)
-                    count(r.count(.info), .info)
+        VStack(alignment: .leading, spacing: 8) {
+            sourcePicker
+                .padding(.top, 10)
+            if model.report != nil {
+                let found = model.sourceFindings
+                HStack(spacing: 14) {
+                    total(found.count)
+                    count(found.filter { $0.severity == .error }.count, .error)
+                    count(found.filter { $0.severity == .warning }.count, .warning)
                     Spacer()
-                    Text(String(format: "%.1f s", model.lastTestDuration ?? r.seconds))
-                        .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.25).monospacedDigit())
-                        .foregroundStyle(.secondary)
+                    if model.isChecking || model.isRunningDRC { ProgressView().controlSize(.small) }
                 }
-                .font(.callout.monospacedDigit())
-                Picker("", selection: $model.findingFilter) {
-                    ForEach(FindingFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                HStack(spacing: 6) {
+                    filterToggle("Errors", $model.findingFilter.errors)
+                    filterToggle("Warnings", $model.findingFilter.warnings)
+                    filterToggle("Violations", $model.findingFilter.violations)
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
             }
-            HStack(alignment: .top, spacing: 8) {
-                VStack(spacing: 3) {
-                    Button {
-                        model.runAllTests()
-                    } label: {
-                        Text("Run Tests Again").frame(maxWidth: .infinity)
-                    }
-                    .disabled(model.isChecking || model.isRunningDRC || model.input == nil)
-                    .help("Runs all the checks again, KiCad's own DRC included (⇧⌘K)")
-                    stamp(model.isChecking || model.isRunningDRC ? "Running…" : model.lastTestRun.map { "Last run " + Self.when($0) })
+            HStack(spacing: 8) {
+                Button {
+                    model.runAllTests()
+                } label: {
+                    Text("Run Tests Again").frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
-                VStack(spacing: 3) {
-                    Button {
-                        FindingsReport.export(model: model)
-                    } label: {
-                        Text("Export PDF Report…").frame(maxWidth: .infinity)
-                    }
-                    .disabled(model.report == nil)
-                    .help("Saves every finding, grouped by check, with the board name, the date and the counts, as a PDF")
-                    stamp(model.lastReportExport.map { "Last saved " + Self.when($0) })
+                .disabled(model.isChecking || model.isRunningDRC || model.input == nil)
+                .help("Runs all the checks again, KiCad's own DRC included (⇧⌘K)")
+                Button {
+                    FindingsReport.export(model: model)
+                } label: {
+                    Text("Export PDF Report…").frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
+                .disabled(model.report == nil)
+                .help("Saves every finding, grouped by check, with the board name, the date and the counts, as a PDF")
             }
-            if let status = model.drcStatus {
+            VStack(alignment: .leading, spacing: 2) {
+                stamp(model.isChecking || model.isRunningDRC ? "Running…" : model.lastTestRun.map { "Last run " + Self.when($0) })
+                if let seconds = model.lastTestDuration ?? model.report?.seconds {
+                    stamp(String(format: "%.1f seconds", seconds))
+                }
+                if let saved = model.lastReportExport {
+                    stamp("Report last saved " + Self.when(saved))
+                }
+            }
+            if model.findingsSource == .kicadDRC, let status = model.drcStatus {
                 Text(status).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    /// Four radio buttons, one per source, each followed by its badge.
+    private var sourcePicker: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) { sourceButtons }
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) { sourceButton(.kicadDRC); sourceButton(.kicadRules) }
+                HStack(spacing: 10) { sourceButton(.jlcpcb); sourceButton(.pcbway) }
+            }
+        }
+    }
+
+    @ViewBuilder private var sourceButtons: some View {
+        ForEach(FindingsSource.allCases, id: \.self) { sourceButton($0) }
+    }
+
+    private func sourceButton(_ source: FindingsSource) -> some View {
+        let on = model.findingsSource == source
+        return Button {
+            model.findingsSource = source
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: on ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(on ? Color.accentColor : Color.secondary)
+                    .font(.system(size: 14))
+                SourceBadge(source.badge, size: 15)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Show the findings of " + source.badge.help)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func stamp(_ text: String?) -> some View {
@@ -150,24 +170,41 @@ struct FindingsPanel: View {
         DateFormatter.localizedString(from: date, dateStyle: .short, timeStyle: .short)
     }
 
-    /// A count with its symbol, 1.5 times the list's symbol size; a click filters the list to it
-    /// (info has no filter of its own, so it shows all).
-    private func count(_ n: Int, _ s: FindingSeverity) -> some View {
-        let filter: FindingFilter = s == .error ? .errors : s == .warning ? .warnings : .all
-        return Button {
-            model.findingFilter = filter
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: s.symbol)
-                    .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5))
-                Text("\(n)")
-                    .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.25).monospacedDigit())
-            }
-            .foregroundStyle(n == 0 ? Color.secondary : s.color)
-            .contentShape(Rectangle())
+    private static var symbolSize: CGFloat { NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.5 }
+    private static var numberSize: CGFloat { NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.25 }
+
+    /// The total number of findings, with a blue sum sign.
+    private func total(_ n: Int) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "sum")
+                .font(.system(size: Self.symbolSize, weight: .semibold))
+            Text("\(n)")
+                .font(.system(size: Self.numberSize).monospacedDigit())
         }
-        .buttonStyle(.plain)
-        .help("\(n) \(s.title.lowercased())\(n == 1 ? "" : "s"). Click to show " + (filter == .all ? "all findings" : "only these"))
+        .foregroundStyle(n == 0 ? Color.secondary : FindingSeverity.info.color)
+        .help("\(n) finding\(n == 1 ? "" : "s") in all")
+    }
+
+    /// A count with its symbol, 1.5 times the list's symbol size.
+    private func count(_ n: Int, _ s: FindingSeverity) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: s.symbol)
+                .font(.system(size: Self.symbolSize))
+            Text("\(n)")
+                .font(.system(size: Self.numberSize).monospacedDigit())
+        }
+        .foregroundStyle(n == 0 ? Color.secondary : s.color)
+        .help("\(n) \(s.title.lowercased())\(n == 1 ? "" : "s")")
+    }
+
+    /// An on/off button that shows or hides one severity in the list.
+    private func filterToggle(_ title: String, _ isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .toggleStyle(.button)
+        .frame(maxWidth: .infinity)
+        .help(isOn.wrappedValue ? "Hide \(title.lowercased()) in the list" : "Show \(title.lowercased()) in the list")
     }
 
     private var list: some View {
@@ -175,6 +212,10 @@ struct FindingsPanel: View {
         return List {
             // Suite titles are ordinary rows, not section headers: a pinned header could sit
             // over the first group and swallow its clicks.
+            if groups.isEmpty {
+                Label(emptyText, systemImage: "hourglass")
+                    .foregroundStyle(.secondary)
+            }
             ForEach(groups) { group in
                 Group {
                     HStack(spacing: 6) {
@@ -233,6 +274,13 @@ struct FindingsPanel: View {
             }
         }
         .listStyle(.inset)
+    }
+
+    private var emptyText: String {
+        if model.findingsSource == .kicadDRC {
+            return model.isRunningDRC ? "KiCad DRC is running…" : (model.drcStatus ?? "KiCad DRC has not run for this board.")
+        }
+        return "Checking the board…"
     }
 
     private func suiteHeader(_ suite: CheckSuite) -> some View {

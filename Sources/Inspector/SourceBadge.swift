@@ -2,9 +2,11 @@ import AppKit
 import SwiftUI
 import KiCadKit
 
-/// Where a finding comes from, as shown on its badge: KiCad's rules (DRC) or a fab's limits (FAB).
+/// Where a finding comes from, as shown on its badge: KiCad's own DRC (DRC), the KiCad rules
+/// as Inspector checks them (RULES), or a fab's limits (FAB).
 enum FindingSource: Hashable {
-    case kicad
+    case kicadDRC
+    case kicadRules
     case jlcpcb
     case pcbway
     /// A fab profile with no logo of its own.
@@ -12,8 +14,10 @@ enum FindingSource: Hashable {
 
     init(_ suite: CheckSuite) {
         switch suite {
-        case .kicad, .kicadDRC:
-            self = .kicad
+        case .kicadDRC:
+            self = .kicadDRC
+        case .kicad:
+            self = .kicadRules
         case .fab(let id, let name):
             let key = (id + " " + name).lowercased()
             if key.contains("jlc") { self = .jlcpcb }
@@ -25,7 +29,8 @@ enum FindingSource: Hashable {
     /// The badge's text.
     var label: String {
         switch self {
-        case .kicad: return "DRC"
+        case .kicadDRC: return "DRC"
+        case .kicadRules: return "RULES"
         case .jlcpcb, .pcbway, .otherFab: return "FAB"
         }
     }
@@ -33,7 +38,7 @@ enum FindingSource: Hashable {
     /// Who the badge stands for, for tooltips and VoiceOver.
     var name: String {
         switch self {
-        case .kicad: return "KiCad"
+        case .kicadDRC, .kicadRules: return "KiCad"
         case .jlcpcb: return "JLCPCB"
         case .pcbway: return "PCBWay"
         case .otherFab(let name): return name
@@ -42,7 +47,8 @@ enum FindingSource: Hashable {
 
     var help: String {
         switch self {
-        case .kicad: return "KiCad design rules (DRC)"
+        case .kicadDRC: return "KiCad's own DRC, run with kicad-cli (DRC)"
+        case .kicadRules: return "KiCad design rules, checked by Inspector (RULES)"
         default: return "\(name) fabrication limits (FAB)"
         }
     }
@@ -50,7 +56,7 @@ enum FindingSource: Hashable {
     /// The brand color, for the badge's text.
     var tint: Color {
         switch self {
-        case .kicad: return Color(red: 0.18, green: 0.27, blue: 0.66)
+        case .kicadDRC, .kicadRules: return Color(red: 0.18, green: 0.27, blue: 0.66)
         case .jlcpcb: return Color(red: 0.11, green: 0.42, blue: 0.85)
         case .pcbway: return Color(red: 0.0, green: 0.58, blue: 0.22)
         case .otherFab: return Color(white: 0.4)
@@ -60,7 +66,7 @@ enum FindingSource: Hashable {
     /// The logo file in Resources/Badges.
     private var logoFile: String? {
         switch self {
-        case .kicad: return "kicad"
+        case .kicadDRC, .kicadRules: return "kicad"
         case .jlcpcb: return "jlcpcb"
         case .pcbway: return "pcbway"
         case .otherFab: return nil
@@ -68,7 +74,7 @@ enum FindingSource: Hashable {
     }
 
     /// KiCad's mark is a square app icon; JLCPCB's mark and PCBWay's wordmark are wider than tall.
-    var logoIsSquare: Bool { self == .kicad }
+    var logoIsSquare: Bool { self == .kicadDRC || self == .kicadRules }
 
     private static var cache: [String: NSImage] = [:]
 
@@ -82,7 +88,7 @@ enum FindingSource: Hashable {
     }
 }
 
-/// A small capsule with the source's logo and "DRC" or "FAB", so a finding's origin shows at a glance.
+/// A small capsule with the source's logo and "DRC", "RULES" or "FAB", so a finding's origin shows at a glance.
 /// The fill is a light gray, so the badge sits quietly in the list; it stays light in Dark Mode too,
 /// since the logos are made for a light background.
 struct SourceBadge: View {
