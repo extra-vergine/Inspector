@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- Required for the Mac App Store. -->
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    <!-- Open boards and pick their folders; save exports and reports. -->
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+    <!-- Keep access to recent boards and allowed folders after a relaunch. -->
+    <key>com.apple.security.files.bookmarks.app-scope</key>
+    <true/>
+    <!-- Datasheet downloads go to the Downloads folder. -->
+    <key>com.apple.security.files.downloads.read-write</key>
+    <true/>
+    <!-- Datasheet downloads. -->
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <!-- Read-only: KiCad's own settings (3D model path variables) and its user 3D model
+         folder, so the 3D view finds the same models as KiCad. App Review asks for a
+         reason for this; see AppStore/README.md. -->
+    <key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+    <array>
+        <string>/Library/Preferences/kicad/</string>
+        <string>/Library/Application Support/kicad/</string>
+    </array>
+</dict>
+</plist>
