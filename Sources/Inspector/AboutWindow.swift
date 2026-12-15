@@ -96,8 +96,8 @@ private enum AboutArtwork {
     }
 }
 
-/// Finds the Space Age font: first a copy bundled with the app (registered for this process
-/// only), then a copy installed on the Mac. Falls back to a wide system font.
+/// Finds the Space Age font: the copy that ships with the app (Resources/Fonts, registered for
+/// this process only), else a copy installed on the Mac. Falls back to a wide system font.
 @MainActor
 enum SpaceAgeFont {
     private static let names = ["SpaceAge", "Space Age", "SpaceAge-Regular", "Space Age Regular"]
@@ -120,14 +120,8 @@ enum SpaceAgeFont {
     }
 
     private static func registerBundledFonts() {
-        let extensions = ["ttf", "otf"]
-        for ext in extensions {
-            let urls = (Bundle.main.urls(forResourcesWithExtension: ext, subdirectory: nil) ?? [])
-                + (Bundle.main.urls(forResourcesWithExtension: ext, subdirectory: "Inspector/Fonts") ?? [])
-            for url in urls
-            where url.lastPathComponent.lowercased().contains("space") {
-                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-            }
+        if let url = AppResources.url(forResource: "SpaceAge", withExtension: "ttf", subdirectory: "Fonts") {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         }
     }
 }

@@ -41,6 +41,7 @@ jobs:
           test -f "$APP/Contents/Resources/KiCadKit/Profiles/jlcpcb.json"
           test -f "$APP/Contents/Resources/Inspector/Placeholder.jpg"
           test -f "$APP/Contents/Resources/Inspector/About/AboutArtwork.jpg"
+          test -f "$APP/Contents/Resources/Inspector/Fonts/SpaceAge.ttf"
           codesign --force --sign - --entitlements AppStore/Inspector.entitlements "$APP"
           codesign --verify --strict --verbose=2 "$APP"
           codesign -d --entitlements - "$APP"
