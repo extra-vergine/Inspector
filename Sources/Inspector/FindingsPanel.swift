@@ -95,7 +95,9 @@ struct FindingsPanel: View {
                 HStack(spacing: 10) {
                     count(r.count(.error), .error)
                     count(r.count(.warning), .warning)
-                    count(r.count(.info), .info)
+                    // Notes only come from custom rules this checker can't test and from
+                    // KiCad DRC items marked excluded, so on most boards there are none.
+                    if r.count(.info) > 0 { count(r.count(.info), .info) }
                     Spacer()
                     Text(String(format: "%.1f s", model.lastTestDuration ?? r.seconds))
                         .font(.system(size: NSFont.preferredFont(forTextStyle: .callout).pointSize * 1.25).monospacedDigit())
@@ -167,7 +169,9 @@ struct FindingsPanel: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("\(n) \(s.title.lowercased())\(n == 1 ? "" : "s"). Click to show " + (filter == .all ? "all findings" : "only these"))
+        .help(s == .info
+              ? "\(n) note\(n == 1 ? "" : "s"): custom rules not checked here, or KiCad DRC items marked excluded. Click to show all findings"
+              : "\(n) \(s.title.lowercased())\(n == 1 ? "" : "s"). Click to show only these")
     }
 
     private var list: some View {

@@ -215,7 +215,7 @@ extension HelpTopic {
         ]),
         .heading("Reading the list"),
         .bullets([
-            "Red marks are errors, orange are warnings, blue are notes. Click a count, or All / Errors / Warnings, to filter the list.",
+            "Red marks are errors, orange are warnings, blue are notes. Notes are custom rules from the .kicad_dru that Inspector can't check itself, and KiCad DRC items marked excluded; the blue count appears only when there are some. Click a count, or All / Errors / Warnings, to filter the list.",
             "Click a finding to zoom to it; its items flash red on the board. The details below the list show the rule, the measured value and the limit.",
             "A question mark means the fab's value was not confirmed word for word on its page, so it gives a warning rather than an error. Silkscreen limits also give warnings.",
             "A custom rule whose condition the checker doesn't understand is listed under “Rules not checked” instead of being guessed.",
