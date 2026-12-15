@@ -80,8 +80,7 @@ public enum FabProfiles {
     }
 
     public static func load(id: String) throws -> FabProfile {
-        let url = Bundle.module.url(forResource: id, withExtension: "json", subdirectory: "Profiles")
-            ?? Bundle.module.url(forResource: id, withExtension: "json")
+        let url = KiCadKitResources.url(forResource: id, withExtension: "json", subdirectory: "Profiles")
         guard let url else { throw CocoaError(.fileNoSuchFile) }
         return try decode(Data(contentsOf: url))
     }

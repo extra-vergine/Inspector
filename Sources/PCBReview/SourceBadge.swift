@@ -75,8 +75,7 @@ enum FindingSource: Hashable {
     var logo: NSImage? {
         guard let file = logoFile else { return nil }
         if let image = Self.cache[file] { return image }
-        let url = Bundle.module.url(forResource: file, withExtension: "png", subdirectory: "Badges")
-            ?? Bundle.module.url(forResource: file, withExtension: "png")
+        let url = AppResources.url(forResource: file, withExtension: "png", subdirectory: "Badges")
         guard let image = url.flatMap(NSImage.init(contentsOf:)) else { return nil }
         Self.cache[file] = image
         return image

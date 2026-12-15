@@ -32,4 +32,14 @@ jobs:
       - name: Build app
         run: swift build --product PCBReview
       - name: Make the app bundle
-        run: ./make-app.sh --no-install && ls ".build/app/PCB Review.app/Contents/Resources"
+        run: ./make-app.sh --no-install && ls -R ".build/app/PCB Review.app/Contents/Resources"
+      - name: Check the bundle can be signed with the sandbox entitlements
+        run: |
+          APP=".build/app/PCB Review.app"
+          # Code signing refuses anything next to Contents.
+          test "$(ls "$APP")" = "Contents"
+          test -f "$APP/Contents/Resources/KiCadKit/Profiles/jlcpcb.json"
+          test -f "$APP/Contents/Resources/PCBReview/Placeholder.jpg"
+          codesign --force --sign - --entitlements AppStore/PCBReview.entitlements "$APP"
+          codesign --verify --strict --verbose=2 "$APP"
+          codesign -d --entitlements - "$APP"

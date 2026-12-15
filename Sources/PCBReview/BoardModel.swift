@@ -409,6 +409,8 @@ final class BoardModel: ObservableObject {
     }
 
     func open(_ url: URL) {
+        // App Store build: the .kicad_pro, .kicad_dru and 3D models next to the board need the folder.
+        SandboxAccess.ensureFolderAccess(for: url)
         do {
             let loaded = try ReviewInput.load(boardAt: url)
             let scene = BoardScene(board: loaded.board)

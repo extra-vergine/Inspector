@@ -560,7 +560,7 @@ struct ThreeDArea: View {
 struct EmptyStateView: View {
     @EnvironmentObject var model: BoardModel
     @Environment(\.openWindow) private var openWindow
-    private static let picture: NSImage? = Bundle.module.url(forResource: "Placeholder", withExtension: "jpg").flatMap(NSImage.init(contentsOf:))
+    private static let picture: NSImage? = AppResources.url(forResource: "Placeholder", withExtension: "jpg").flatMap(NSImage.init(contentsOf:))
 
     var body: some View {
         // The picture sits in an overlay, so its fill size never grows the view and pushes
@@ -632,6 +632,7 @@ final class RecentBoards: ObservableObject {
     @Published private(set) var urls: [URL]
 
     private init() {
+        SandboxAccess.restoreAll()
         let paths = UserDefaults.standard.stringArray(forKey: Self.key) ?? []
         urls = paths.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
     }
@@ -640,6 +641,7 @@ final class RecentBoards: ObservableObject {
         let u = url.standardizedFileURL
         urls = Array(([u] + urls.filter { $0.standardizedFileURL != u }).prefix(Self.limit))
         save()
+        SandboxAccess.remember(u)
         NSDocumentController.shared.noteNewRecentDocumentURL(u)
     }
 
@@ -651,11 +653,13 @@ final class RecentBoards: ObservableObject {
     }
 
     func remove(_ url: URL) {
+        SandboxAccess.forget(url)
         urls.removeAll { $0 == url }
         save()
     }
 
     func clear() {
+        urls.forEach(SandboxAccess.forget)
         urls = []
         save()
         NSDocumentController.shared.clearRecentDocuments(nil)

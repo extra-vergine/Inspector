@@ -239,7 +239,7 @@ public enum ModelLibrary {
         roots += [
             "/Applications/KiCad/KiCad.app/Contents/SharedSupport/3dmodels",
             "/Applications/KiCad.app/Contents/SharedSupport/3dmodels",
-            NSHomeDirectory() + "/Library/Application Support/kicad/3dmodels",
+            KiCadKitResources.realHomeDirectory + "/Library/Application Support/kicad/3dmodels",
         ]
         return roots
     }
@@ -248,7 +248,7 @@ public enum ModelLibrary {
     /// from the newest `kicad_common.json`, e.g. `MY_3D_MODELS` → `/Users/me/3d`.
     public static var userPathVariables: [String: String] {
         let fm = FileManager.default
-        let home = NSHomeDirectory()
+        let home = KiCadKitResources.realHomeDirectory
         var dirs = [home + "/Library/Preferences/kicad", home + "/.config/kicad"]
         if let x = ProcessInfo.processInfo.environment["XDG_CONFIG_HOME"] { dirs.append(x + "/kicad") }
         var best: (version: Double, url: URL)?
@@ -286,7 +286,7 @@ public enum ModelLibrary {
         for (k, v) in variables { vars[k] = v }
         vars["KIPRJMOD"] = boardFolder.path
         var expanded = expand(path.trimmingCharacters(in: .whitespaces), vars)
-        if expanded.hasPrefix("~") { expanded = (expanded as NSString).expandingTildeInPath }
+        if expanded.hasPrefix("~") { expanded = KiCadKitResources.expandingTilde(expanded) }
         guard !expanded.contains("${"), !expanded.contains("$(") else { return nil }
         return expanded.hasPrefix("/") ? expanded : boardFolder.appendingPathComponent(expanded).path
     }

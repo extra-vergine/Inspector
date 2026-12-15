@@ -615,7 +615,7 @@ struct ComponentSection: View {
     private func url(_ link: String) -> URL? {
         if link.hasPrefix("http://") || link.hasPrefix("https://") { return URL(string: link) }
         if link.hasPrefix("www.") { return URL(string: "https://" + link) }
-        if link.hasPrefix("/") || link.hasPrefix("~") { return URL(fileURLWithPath: (link as NSString).expandingTildeInPath) }
+        if link.hasPrefix("/") || link.hasPrefix("~") { return URL(fileURLWithPath: KiCadKitResources.expandingTilde(link)) }
         return URL(string: link)
     }
 

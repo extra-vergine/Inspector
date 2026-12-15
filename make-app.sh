@@ -2,25 +2,63 @@
 # Builds "PCB Review.app" (release build, with its icon) and copies it to /Applications.
 #   ./make-app.sh               build and install
 #   ./make-app.sh --no-install  build only; the app is left in .build/app
+#   ./make-app.sh --sandbox     build, sign it on this Mac only, with the App Store sandbox
+#                               switched on, and install: to test how the App Store build behaves
+#   ./make-app.sh --notarize    build for both Apple silicon and Intel, sign with your
+#                               "Developer ID Application" certificate, send it to Apple to be
+#                               notarized, and make a ZIP to hand out (see AppStore/README.md)
 set -euo pipefail
 cd "$(dirname "$0")"
 
+MODE="${1:-}"
+case "$MODE" in
+    ""|--no-install|--sandbox|--notarize) ;;
+    *) echo "Unknown option: $MODE"; exit 1 ;;
+esac
+
 APP_NAME="PCB Review"
 VERSION="0.3"
+# Must go up with every build sent to Apple.
+BUILD="${BUILD:-$(date +%Y%m%d%H%M)}"
 OUT=".build/app"
 APP="$OUT/$APP_NAME.app"
+ENTITLEMENTS="AppStore/PCBReview.entitlements"
+NOTARY_PROFILE="${NOTARY_PROFILE:-pcb-review}"
+
+# A signed build needs its certificate before the long compile, so check that first.
+IDENTITY=""
+if [ "$MODE" = "--notarize" ]; then
+    IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)"
+    if [ -z "$IDENTITY" ]; then
+        echo "error: no \"Developer ID Application\" certificate in your keychain. See AppStore/README.md, step 2."
+        exit 1
+    fi
+    echo "Signing as: $IDENTITY"
+fi
+
+ARCH_ARGS=()
+if [ "$MODE" = "--notarize" ]; then
+    ARCH_ARGS=(--arch arm64 --arch x86_64)   # one app for Apple silicon and Intel Macs
+fi
 
 echo "Building (release)… this takes a few minutes the first time."
-swift build -c release --product PCBReview
-BIN="$(swift build -c release --show-bin-path)"
+swift build -c release --product PCBReview ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"}
+BIN="$(swift build -c release --show-bin-path ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"})"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN/PCBReview" "$APP/Contents/MacOS/PCBReview"
-# The resource bundles (icon, placeholder picture, fab profiles) go where the app looks for them.
-for b in "$BIN"/*.bundle; do
-    [ -e "$b" ] && cp -R "$b" "$APP/"
+# The files from the resource bundles (placeholder picture, badges, fab profiles) go into
+# Contents/Resources/<target>, where the app looks first. Nothing may sit next to Contents,
+# or code signing fails.
+for b in "$BIN"/PCBReview_*.bundle; do
+    [ -e "$b" ] || continue
+    target="$(basename "$b" .bundle)"; target="${target#PCBReview_}"
+    src="$b"; [ -d "$b/Contents/Resources" ] && src="$b/Contents/Resources"
+    mkdir -p "$APP/Contents/Resources/$target"
+    (cd "$src" && find . -mindepth 1 -maxdepth 1 ! -name Info.plist ! -name Contents -exec cp -R {} "$OLDPWD/$APP/Contents/Resources/$target/" \;)
 done
+cp AppStore/PrivacyInfo.xcprivacy "$APP/Contents/Resources/"
 
 # The icon, in all the sizes macOS wants.
 ICONSET="$OUT/AppIcon.iconset"
@@ -60,17 +98,45 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     $ICON_NAME_KEY
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
-    <key>CFBundleVersion</key><string>$VERSION</string>
+    <key>CFBundleVersion</key><string>$BUILD</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSHumanReadableCopyright</key><string>© $(date +%Y) René</string>
+    <key>ITSAppUsesNonExemptEncryption</key><false/>
 </dict>
 </plist>
 PLIST
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
-if [ "${1:-}" = "--no-install" ]; then
+case "$MODE" in
+    --sandbox)
+        # Signed for this Mac only ("-"), with the App Store's sandbox on.
+        codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP"
+        echo "Signed for this Mac, sandbox on."
+        ;;
+    --notarize)
+        # Hardened runtime and a secure timestamp are what notarization requires.
+        codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+        codesign --verify --strict --verbose=2 "$APP"
+        ZIP="$OUT/$APP_NAME.zip"
+        rm -f "$ZIP"
+        ditto -c -k --keepParent "$APP" "$ZIP"
+        echo "Sending to Apple for notarization… this usually takes a few minutes."
+        if ! xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait; then
+            echo "error: notarization failed. If it says the profile is missing, see AppStore/README.md, step 3."
+            exit 1
+        fi
+        xcrun stapler staple "$APP"
+        rm -f "$ZIP"
+        ditto -c -k --keepParent "$APP" "$ZIP"
+        spctl --assess --type execute --verbose "$APP"
+        echo "Notarized. To hand out: $ZIP"
+        ;;
+esac
+
+if [ "$MODE" = "--no-install" ]; then
     echo "Built: $APP"
     exit 0
 fi
