@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import KiCadKit
 
 @main
-struct PCBReviewApp: App {
+struct InspectorApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     // Each window (or tab) has its own board; the menus use these only while no board window is focused.
     @StateObject private var idleModel = BoardModel()
@@ -12,7 +12,7 @@ struct PCBReviewApp: App {
     @StateObject private var idleThreeD = ThreeDController()
 
     var body: some Scene {
-        WindowGroup("PCB Review", id: BoardTabs.windowID) {
+        WindowGroup("Inspector", id: BoardTabs.windowID) {
             BoardWindow()
         }
         .commands {
@@ -21,6 +21,10 @@ struct PCBReviewApp: App {
         Settings {
             SettingsView()
         }
+        Window("Inspector Help", id: HelpWindow.id) {
+            HelpView()
+        }
+        .defaultSize(width: 900, height: 640)
     }
 }
 
@@ -58,7 +62,7 @@ struct BoardWindow: View {
                         incoming = nil
                     }
                 } else if !BoardTabs.launchArgumentUsed {
-                    // `swift run PCBReview path/to/board.kicad_pcb` opens that board in the first window.
+                    // `swift run Inspector path/to/board.kicad_pcb` opens that board in the first window.
                     BoardTabs.launchArgumentUsed = true
                     let args = CommandLine.arguments.dropFirst().filter { $0.hasSuffix(".kicad_pcb") }
                     if let path = args.first { model.open(URL(fileURLWithPath: path)) }
@@ -78,7 +82,7 @@ enum BoardTabs {
     static var launchArgumentUsed = false
 
     static func attach(_ window: NSWindow) {
-        guard let host = tabHost, host !== window else { return }
+        guard let host = tabHost, host !== window else { fillScreen(window); return }
         tabHost = nil
         // The tab takes the frame of the window it joins, so the window keeps its size and place.
         let frame = host.frame
@@ -87,6 +91,26 @@ enum BoardTabs {
         window.setFrame(frame, display: true)
         window.makeKeyAndOrderFront(nil)
         holdFrame(frame, of: window)
+    }
+
+    private static let filledWindows = NSHashTable<NSWindow>.weakObjects()
+
+    /// A new board window fills the visible part of the screen the user is working on (the one
+    /// with the pointer), without going into full-screen mode, as in Vector. Done once per
+    /// window, after SwiftUI has set its own default size.
+    static func fillScreen(_ window: NSWindow) {
+        guard !filledWindows.contains(window) else { return }
+        filledWindows.add(window)
+        DispatchQueue.main.async { [weak window] in
+            guard let window, !window.styleMask.contains(.fullScreen),
+                  (window.tabbedWindows?.count ?? 1) <= 1 else { return }
+            let mouse = NSEvent.mouseLocation
+            let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
+                ?? window.screen ?? NSScreen.main
+            guard let frame = screen?.visibleFrame else { return }
+            window.setFrame(frame, display: true)
+            holdFrame(frame, of: window)
+        }
     }
 
     /// SwiftUI gives a new window its default size once more on its first layouts, and the
@@ -211,13 +235,7 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("About PCB Review") {
-                NSApp.orderFrontStandardAboutPanel(options: [
-                    .applicationName: "PCB Review",
-                    .applicationVersion: "0.3",
-                    NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© René Nessler",
-                ])
-            }
+            Button("About Inspector") { AboutWindow.show() }
         }
         CommandGroup(replacing: .newItem) {
             Button("New Window") { openWindow(id: BoardTabs.windowID) }
@@ -286,10 +304,20 @@ struct AppCommands: Commands {
         }
         CommandGroup(after: .sidebar) {
             Button("2D View") { model.viewMode = .twoD }
-                .keyboardShortcut("2", modifiers: .control)
+                .keyboardShortcut("2", modifiers: .option)
             Button("3D View") { model.viewMode = .threeD }
-                .keyboardShortcut("3", modifiers: .control)
+                .keyboardShortcut("3", modifiers: .option)
             Divider()
+        }
+        CommandGroup(replacing: .help) {
+            Button("Inspector Help") {
+                openWindow(id: HelpWindow.id)
+            }
+            .keyboardShortcut("?", modifiers: .command)
+            Button("Keyboard Shortcuts") {
+                HelpNavigator.shared.topicID = HelpTopic.shortcuts.id
+                openWindow(id: HelpWindow.id)
+            }
         }
         CommandMenu("Checks") {
             Button("Previous Finding") { model.stepFinding(by: -1) }
@@ -545,7 +573,8 @@ struct ThreeDArea: View {
 /// Shown in the view area while no board is open: the placeholder picture and an Open button.
 struct EmptyStateView: View {
     @EnvironmentObject var model: BoardModel
-    private static let picture: NSImage? = Bundle.module.url(forResource: "Placeholder", withExtension: "jpg").flatMap(NSImage.init(contentsOf:))
+    @Environment(\.openWindow) private var openWindow
+    private static let picture: NSImage? = AppResources.url(forResource: "Placeholder", withExtension: "jpg").flatMap(NSImage.init(contentsOf:))
 
     var body: some View {
         // The picture sits in an overlay, so its fill size never grows the view and pushes
@@ -572,6 +601,12 @@ struct EmptyStateView: View {
                     Button("Open Board…") { model.showOpenPanel() }
                         .controlSize(.large)
                         .keyboardShortcut(.defaultAction)
+                    Button("New to Inspector? Open the Help (⌘?)") {
+                        HelpNavigator.shared.topicID = HelpTopic.gettingStarted.id
+                        openWindow(id: HelpWindow.id)
+                    }
+                    .buttonStyle(.link)
+                    .font(.callout)
                 }
                 .padding(20)
                 .background(Color.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 12))
@@ -611,6 +646,7 @@ final class RecentBoards: ObservableObject {
     @Published private(set) var urls: [URL]
 
     private init() {
+        SandboxAccess.restoreAll()
         let paths = UserDefaults.standard.stringArray(forKey: Self.key) ?? []
         urls = paths.map { URL(fileURLWithPath: $0) }.filter { FileManager.default.fileExists(atPath: $0.path) }
     }
@@ -619,6 +655,7 @@ final class RecentBoards: ObservableObject {
         let u = url.standardizedFileURL
         urls = Array(([u] + urls.filter { $0.standardizedFileURL != u }).prefix(Self.limit))
         save()
+        SandboxAccess.remember(u)
         NSDocumentController.shared.noteNewRecentDocumentURL(u)
     }
 
@@ -630,11 +667,13 @@ final class RecentBoards: ObservableObject {
     }
 
     func remove(_ url: URL) {
+        SandboxAccess.forget(url)
         urls.removeAll { $0 == url }
         save()
     }
 
     func clear() {
+        urls.forEach(SandboxAccess.forget)
         urls = []
         save()
         NSDocumentController.shared.clearRecentDocuments(nil)

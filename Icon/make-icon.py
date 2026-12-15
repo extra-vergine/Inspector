@@ -1,23 +1,36 @@
-# Draws the PCB Review app icon: a black solder mask board with white silkscreen,
-# a few copper traces under the mask, gold (ENIG) vias, and a silkscreen magnifier with a check mark.
-# Usage: python3 Icon/make-icon.py <output folder>
+# Draws the Inspector app icon: the mountain and campfire artwork from René's Vector app icon
+# (without its Bézier curves), the PCB tracks and gold vias of the earlier PCB Review icon,
+# and the letters IN in the Space Age font in the center.
+# Usage: python3 Icon/make-icon.py <output folder> [font .ttf] [text]  (default: the bundled Space Age, "In")
 #   writes foreground.png (for Icon/AppIcon.icon), full.png (square artwork) and
-#   AppIcon.png (legacy macOS tile, for Sources/PCBReview/Resources/AppIcon.png).
+#   AppIcon.png (legacy macOS tile, for Sources/Inspector/Resources/AppIcon.png).
 import sys, os
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+ARTWORK = os.path.join(HERE, "..", "Sources", "Inspector", "Resources", "About", "AboutArtwork.jpg")
 S = 4            # supersampling
 N = 1024
 out = sys.argv[1]
+font_path = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "Sources", "Inspector", "Resources", "Fonts", "SpaceAge.ttf")
+# Typed "In": in Space Age the lowercase n is the diagonal N shape, so this reads as IN.
+TEXT = sys.argv[3] if len(sys.argv) > 3 else "In"
 
-SILK = (242, 242, 238, 255)
-COPPER_UNDER_MASK = (46, 48, 53, 255)   # copper shows as a faint sheen through black mask
-GOLD = (214, 176, 98, 255)
-HOLE = (8, 8, 10, 255)
+TRACK = (255, 255, 255, 215)
+GOLD = (226, 184, 96, 255)
+HOLE = (24, 30, 42, 255)
+LETTER = (255, 255, 255, 255)
 
 
 def s(v):
     return int(round(v * S))
+
+
+def artwork():
+    # The same framing as Vector's icon: a 522 px square of the 640×800 artwork, from the
+    # mountain down to the campfire.
+    art = Image.open(ARTWORK).convert("RGB")
+    return art.crop((63, 172, 585, 694)).resize((N, N), Image.LANCZOS).convert("RGBA")
 
 
 def foreground():
@@ -35,65 +48,64 @@ def foreground():
         d.ellipse([s(x - r), s(y - r), s(x + r), s(y + r)], fill=GOLD)
         d.ellipse([s(x - hole), s(y - hole), s(x + hole), s(y + hole)], fill=HOLE)
 
-    # Copper traces under the mask, with 45° bends, running off the edges (the system mask trims them).
+    # The PCB tracks of the earlier icon, with 45° bends, running off the edges: one coming
+    # down from the top, and three coming up from the bottom.
     T = 20
-    line([(-20, 330), (250, 330), (330, 410), (330, 470)], COPPER_UNDER_MASK, T); via(330, 470)
-    line([(-20, 420), (200, 420), (250, 470), (250, 600)], COPPER_UNDER_MASK, T); via(250, 600)
-    line([(-20, 720), (240, 720), (330, 630)], COPPER_UNDER_MASK, T); via(330, 630)
-    line([(560, -20), (560, 180), (620, 240), (1044, 240)], COPPER_UNDER_MASK, T); via(760, 240)
-    line([(680, -20), (680, 130), (720, 170), (1044, 170)], COPPER_UNDER_MASK, T)
-    line([(470, 1044), (470, 860)], COPPER_UNDER_MASK, T); via(470, 860)
+    line([(470, -20), (470, 164)], TRACK, T); via(470, 164)
 
-    # Silkscreen: a chip outline with pin 1 dot, top left.
-    d.rounded_rectangle([s(200), s(160), s(330), s(250)], radius=s(6), outline=SILK, width=s(9))
-    d.ellipse([s(216), s(176), s(236), s(196)], fill=SILK)
+    def up(pts):
+        # The earlier icon's left-hand tracks, turned to come up from the bottom edge, left of
+        # the campfire.
+        return [(y - 230, N - x) for x, y in pts]
 
-    # Magnifier, drawn like silkscreen: a white ring and handle, a check mark in the lens.
-    cx, cy, r = 600, 560, 200
-    ring = 34
-    # Darken the board under the lens a little, so it reads as glass.
-    lens = Image.new("RGBA", (W, W), (0, 0, 0, 0))
-    ImageDraw.Draw(lens).ellipse([s(cx - r), s(cy - r), s(cx + r), s(cy + r)], fill=(255, 255, 255, 18))
-    im.alpha_composite(lens)
-    hx0, hy0 = cx + (r + ring / 2) * 0.7071, cy + (r + ring / 2) * 0.7071
-    line([(hx0 + 6, hy0 + 6), (hx0 + 175, hy0 + 175)], SILK, 62)
-    d.ellipse([s(cx - r - ring / 2), s(cy - r - ring / 2), s(cx + r + ring / 2), s(cy + r + ring / 2)],
-              outline=SILK, width=s(ring))
-    check = [(cx - 95, cy + 5), (cx - 25, cy + 75), (cx + 100, cy - 70)]
-    line(check, SILK, 46)
-    return im.resize((N, N), Image.LANCZOS)
+    line(up([(-20, 300), (150, 300), (210, 360), (210, 420)]), TRACK, T); via(*up([(210, 420)])[0])
+    line(up([(-20, 390), (100, 390), (140, 430), (140, 600)]), TRACK, T); via(*up([(140, 600)])[0])
+    line(up([(-20, 740), (170, 740), (230, 680)]), TRACK, T); via(*up([(230, 680)])[0])
 
+    # A soft shadow under the tracks and the letter, so they stand out from the artwork.
+    letter = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    ld = ImageDraw.Draw(letter)
+    # Size the font so the text is at most 460 px tall and 640 px wide.
+    probe = ImageFont.truetype(font_path, 1000)
+    pb = ld.textbbox((0, 0), TEXT, font=probe)
+    k = min(s(460) / (pb[3] - pb[1]), s(600) / (pb[2] - pb[0]))
+    font = ImageFont.truetype(font_path, int(1000 * k))
+    box = ld.textbbox((0, 0), TEXT, font=font)
+    x = (W - (box[2] - box[0])) / 2 - box[0]
+    y = (W - (box[3] - box[1])) / 2 - box[1]
+    ld.text((x, y), TEXT, font=font, fill=LETTER)
+    im.alpha_composite(letter)
 
-def background(size):
-    # Black solder mask: a soft top light falling off to near black.
-    top, bottom = (40, 41, 45), (8, 8, 10)
-    g = Image.new("RGBA", (1, size))
-    for y in range(size):
-        t = (y / (size - 1)) ** 0.9
-        g.putpixel((0, y), tuple(int(a + (b - a) * t) for a, b in zip(top, bottom)) + (255,))
-    return g.resize((size, size))
+    shadow = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    shadow.putalpha(im.getchannel("A").point(lambda a: int(a * 0.55)))
+    small = shadow.resize((N // 2, N // 2), Image.LANCZOS).filter(ImageFilter.GaussianBlur(6))
+    result = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    result.alpha_composite(small.resize((W, W)), (0, s(6)))
+    result.alpha_composite(im)
+    return result.resize((N, N), Image.LANCZOS)
 
 
 def squircle_mask(size, n=4.2):
     W = size * S
     m = Image.new("L", (W, W), 0)
-    px = m.load()
+    d = ImageDraw.Draw(m)
     h = W / 2
     for y in range(W):
         v = abs((y + 0.5 - h) / h) ** n
         if v >= 1:
             continue
         xr = (1 - v) ** (1 / n) * h
-        for x in range(int(h - xr), int(h + xr)):
-            px[x, y] = 255
+        d.line([(int(h - xr), y), (int(h + xr), y)], fill=255)
     return m.resize((size, size), Image.LANCZOS)
 
 
+bg = artwork()
 fg = foreground()
 os.makedirs(out, exist_ok=True)
-fg.save(os.path.join(out, "foreground.png"))
-# Full-bleed square artwork, for systems that mask it themselves.
-full = background(N); full.alpha_composite(fg); full.save(os.path.join(out, "full.png"))
+# The .icon gets the artwork and the drawing as one layer (the system adds its own shape and light).
+full = bg.copy(); full.alpha_composite(fg)
+full.save(os.path.join(out, "foreground.png"))
+full.save(os.path.join(out, "full.png"))
 # Legacy .icns artwork: the macOS squircle on Apple's grid (824 pt in 1024), no frame, no border.
 tile = full.resize((824, 824), Image.LANCZOS)
 tile.putalpha(squircle_mask(824))

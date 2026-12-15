@@ -55,7 +55,7 @@ struct LayerPanel: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .controlSize(.large)
-            .help("Switch between the 2D (⌃2) and 3D (⌃3) views")
+            .help("Switch between the 2D (⌥2) and 3D (⌥3) views")
             .padding([.horizontal, .bottom], 8)
         }
     }
@@ -376,7 +376,7 @@ struct FrontBackButtons: View {
     }
 }
 
-struct InspectorPanel: View {
+struct DetailsPanel: View {
     @EnvironmentObject var model: BoardModel
 
     var body: some View {
@@ -615,7 +615,7 @@ struct ComponentSection: View {
     private func url(_ link: String) -> URL? {
         if link.hasPrefix("http://") || link.hasPrefix("https://") { return URL(string: link) }
         if link.hasPrefix("www.") { return URL(string: "https://" + link) }
-        if link.hasPrefix("/") || link.hasPrefix("~") { return URL(fileURLWithPath: (link as NSString).expandingTildeInPath) }
+        if link.hasPrefix("/") || link.hasPrefix("~") { return URL(fileURLWithPath: KiCadKitResources.expandingTilde(link)) }
         return URL(string: link)
     }
 
@@ -636,7 +636,7 @@ struct ComponentSection: View {
             defer { downloading = false }
             do {
                 var request = URLRequest(url: u)
-                request.setValue("Mozilla/5.0 (Macintosh) PCBReview", forHTTPHeaderField: "User-Agent")
+                request.setValue("Mozilla/5.0 (Macintosh) Inspector", forHTTPHeaderField: "User-Agent")
                 let (temp, response) = try await URLSession.shared.download(for: request)
                 let mime = response.mimeType ?? ""
                 guard mime.contains("pdf") || u.pathExtension.lowercased() == "pdf" else {
@@ -665,7 +665,7 @@ struct ComponentSection: View {
     }
 }
 
-/// The look of each copper layer type, the same in the layer list, the Inspector and
+/// The look of each copper layer type, the same in the layer list, the Details panel and
 /// the PDF report: one symbol and one color per type. Red stays for errors.
 enum LayerTypeStyle {
     static func symbol(_ type: String) -> String {

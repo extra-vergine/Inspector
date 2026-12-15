@@ -65,7 +65,7 @@ struct BoardLook: Equatable {
 
 /// Which panel the right-hand side shows.
 enum SidePanel: String, CaseIterable {
-    case findings = "Findings", inspector = "Inspector"
+    case findings = "Findings", details = "Details"
 }
 
 enum FindingFilter: String, CaseIterable {
@@ -267,14 +267,14 @@ final class BoardModel: ObservableObject {
         UserDefaults.standard.removeObject(forKey: "backgroundColor")
     }
 
-    /// Selects a component by its reference (from a click in the 3D view) and shows it in the inspector.
+    /// Selects a component by its reference (from a click in the 3D view) and shows it in the Details panel.
     func selectComponent(reference: String?) {
         guard let reference, let i = input?.board.footprints.firstIndex(where: { $0.reference == reference }) else {
             selection = nil
             return
         }
         selection = .footprint(i)
-        sidePanel = .inspector
+        sidePanel = .details
     }
 
     static let fileChoice = "file"
@@ -343,7 +343,7 @@ final class BoardModel: ObservableObject {
         return info
     }()
 
-    var windowTitle: String { url?.lastPathComponent ?? "PCB Review" }
+    var windowTitle: String { url?.lastPathComponent ?? "Inspector" }
 
     var layerList: [LayerInfo] { scene?.layers ?? [] }
 
@@ -409,6 +409,8 @@ final class BoardModel: ObservableObject {
     }
 
     func open(_ url: URL) {
+        // App Store build: the .kicad_pro, .kicad_dru and 3D models next to the board need the folder.
+        SandboxAccess.ensureFolderAccess(for: url)
         do {
             let loaded = try ReviewInput.load(boardAt: url)
             let scene = BoardScene(board: loaded.board)
@@ -564,7 +566,7 @@ final class BoardModel: ObservableObject {
         drcStatus = "Running KiCad DRC…"
         let idBase = Self.drcIDBase
         Task.detached(priority: .userInitiated) {
-            let out = FileManager.default.temporaryDirectory.appendingPathComponent("pcbreview-drc-\(UUID().uuidString).json")
+            let out = FileManager.default.temporaryDirectory.appendingPathComponent("inspector-drc-\(UUID().uuidString).json")
             let process = Process()
             process.executableURL = URL(fileURLWithPath: cli)
             process.arguments = KiCadDRCReport.arguments(board: url, output: out)
@@ -852,7 +854,7 @@ final class BoardModel: ObservableObject {
         if case .zone? = item, !showZoneFills { item = nil }
         if case .via? = item, !showVias { item = nil }
         selection = item
-        if item != nil { sidePanel = .inspector }
+        if item != nil { sidePanel = .details }
     }
 
     private func activateDrawings() {

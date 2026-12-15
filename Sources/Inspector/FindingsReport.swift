@@ -159,9 +159,9 @@ enum FindingsReport {
 
     /// Text with this attribute (a color) gets a light gray tag behind it, with a thin
     /// border in that color, like the layer type labels in the app.
-    static let badgeKey = NSAttributedString.Key("PCBReviewBadge")
+    static let badgeKey = NSAttributedString.Key("InspectorBadge")
     /// The width of the tag's text area, so all tags can be the same width.
-    static let badgeWidthKey = NSAttributedString.Key("PCBReviewBadgeWidth")
+    static let badgeWidthKey = NSAttributedString.Key("InspectorBadgeWidth")
 
     static func drawBadges(_ frame: CTFrame, in ctx: CGContext) {
         guard let lines = CTFrameGetLines(frame) as? [CTLine], !lines.isEmpty else { return }
@@ -194,7 +194,7 @@ enum FindingsReport {
 
     /// Marks a picture's place in the text. Core Text leaves its room empty (the run delegate
     /// gives the size) and `drawImages` draws the picture there.
-    static let imageKey = NSAttributedString.Key("PCBReviewImage")
+    static let imageKey = NSAttributedString.Key("InspectorImage")
 
     static func imagePlaceholder(_ image: NSImage, descent: CGFloat) -> NSAttributedString {
         let metrics = UnsafeMutablePointer<CGFloat>.allocate(capacity: 3)
@@ -242,7 +242,7 @@ enum FindingsReport {
     static func write(_ text: NSAttributedString, to url: URL, pageSize: CGSize) -> Bool {
         let margin: CGFloat = 50
         var box = CGRect(origin: .zero, size: pageSize)
-        guard let ctx = CGContext(url as CFURL, mediaBox: &box, [kCGPDFContextCreator: "PCB Review"] as CFDictionary) else { return false }
+        guard let ctx = CGContext(url as CFURL, mediaBox: &box, [kCGPDFContextCreator: "Inspector"] as CFDictionary) else { return false }
         let setter = CTFramesetterCreateWithAttributedString(text as CFAttributedString)
         let frameRect = CGRect(x: margin, y: margin + 16, width: pageSize.width - 2 * margin, height: pageSize.height - 2 * margin - 16)
         // First pass: where each page starts, so the footer can say "of N".

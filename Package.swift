@@ -16,14 +16,14 @@ var targets: [Target] = [
 ]
 
 #if os(macOS)
-// The SwiftUI app only builds on macOS. Run it with `swift run PCBReview [board.kicad_pcb]`
-// or open Package.swift in Xcode and run the PCBReview scheme.
-products.append(.executable(name: "PCBReview", targets: ["PCBReview"]))
-targets.append(.executableTarget(name: "PCBReview", dependencies: ["KiCadKit"], resources: [.copy("Resources/AppIcon.png"), .copy("Resources/Placeholder.jpg"), .copy("Resources/Badges")]))
+// The SwiftUI app only builds on macOS. Run it with `swift run Inspector [board.kicad_pcb]`
+// or open Package.swift in Xcode and run the Inspector scheme.
+products.append(.executable(name: "Inspector", targets: ["Inspector"]))
+targets.append(.executableTarget(name: "Inspector", dependencies: ["KiCadKit"], resources: [.copy("Resources/AppIcon.png"), .copy("Resources/Placeholder.jpg"), .copy("Resources/About"), .copy("Resources/Fonts"), .copy("Resources/Badges")]))
 #endif
 
 let package = Package(
-    name: "PCBReview",
+    name: "Inspector",
     platforms: [.macOS(.v13)],
     products: products,
     targets: targets

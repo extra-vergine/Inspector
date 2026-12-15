@@ -6,7 +6,7 @@ struct FindMatch: Equatable {
     var label: String
     var items: [BoardItem]
     var area: Rect
-    /// The item to select, so the Inspector shows it.
+    /// The item to select, so the Details panel shows it.
     var select: BoardItem?
 }
 
@@ -96,7 +96,7 @@ extension BoardModel {
             }
         }
         if let s = m.select { selection = s }
-        if case .footprint = m.select { sidePanel = .inspector }
+        if case .footprint = m.select { sidePanel = .details }
         zoom(to: m.area)
     }
 }

@@ -1,32 +1,70 @@
 #!/bin/bash
-# Builds "PCB Review.app" (release build, with its icon) and copies it to /Applications.
+# Builds "Inspector.app" (release build, with its icon) and copies it to /Applications.
 #   ./make-app.sh               build and install
 #   ./make-app.sh --no-install  build only; the app is left in .build/app
+#   ./make-app.sh --sandbox     build, sign it on this Mac only, with the App Store sandbox
+#                               switched on, and install: to test how the App Store build behaves
+#   ./make-app.sh --notarize    build for both Apple silicon and Intel, sign with your
+#                               "Developer ID Application" certificate, send it to Apple to be
+#                               notarized, and make a ZIP to hand out (see AppStore/README.md)
 set -euo pipefail
 cd "$(dirname "$0")"
 
-APP_NAME="PCB Review"
+MODE="${1:-}"
+case "$MODE" in
+    ""|--no-install|--sandbox|--notarize) ;;
+    *) echo "Unknown option: $MODE"; exit 1 ;;
+esac
+
+APP_NAME="Inspector"
 VERSION="0.3"
+# Must go up with every build sent to Apple.
+BUILD="${BUILD:-$(date +%Y%m%d%H%M)}"
 OUT=".build/app"
 APP="$OUT/$APP_NAME.app"
+ENTITLEMENTS="AppStore/Inspector.entitlements"
+NOTARY_PROFILE="${NOTARY_PROFILE:-pcb-review}"
+
+# A signed build needs its certificate before the long compile, so check that first.
+IDENTITY=""
+if [ "$MODE" = "--notarize" ]; then
+    IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)"
+    if [ -z "$IDENTITY" ]; then
+        echo "error: no \"Developer ID Application\" certificate in your keychain. See AppStore/README.md, step 2."
+        exit 1
+    fi
+    echo "Signing as: $IDENTITY"
+fi
+
+ARCH_ARGS=()
+if [ "$MODE" = "--notarize" ]; then
+    ARCH_ARGS=(--arch arm64 --arch x86_64)   # one app for Apple silicon and Intel Macs
+fi
 
 echo "Building (release)… this takes a few minutes the first time."
-swift build -c release --product PCBReview
-BIN="$(swift build -c release --show-bin-path)"
+swift build -c release --product Inspector ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"}
+BIN="$(swift build -c release --show-bin-path ${ARCH_ARGS[@]+"${ARCH_ARGS[@]}"})"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN/PCBReview" "$APP/Contents/MacOS/PCBReview"
-# The resource bundles (icon, placeholder picture, fab profiles) go where the app looks for them.
-for b in "$BIN"/*.bundle; do
-    [ -e "$b" ] && cp -R "$b" "$APP/"
+cp "$BIN/Inspector" "$APP/Contents/MacOS/Inspector"
+# The files from the resource bundles (placeholder picture, badges, fab profiles) go into
+# Contents/Resources/<target>, where the app looks first. Nothing may sit next to Contents,
+# or code signing fails.
+for b in "$BIN"/Inspector_*.bundle; do
+    [ -e "$b" ] || continue
+    target="$(basename "$b" .bundle)"; target="${target#Inspector_}"
+    src="$b"; [ -d "$b/Contents/Resources" ] && src="$b/Contents/Resources"
+    mkdir -p "$APP/Contents/Resources/$target"
+    (cd "$src" && find . -mindepth 1 -maxdepth 1 ! -name Info.plist ! -name Contents -exec cp -R {} "$OLDPWD/$APP/Contents/Resources/$target/" \;)
 done
+cp AppStore/PrivacyInfo.xcprivacy "$APP/Contents/Resources/"
 
 # The icon, in all the sizes macOS wants.
 ICONSET="$OUT/AppIcon.iconset"
 rm -rf "$ICONSET"
 mkdir -p "$ICONSET"
-SRC="Sources/PCBReview/Resources/AppIcon.png"
+SRC="Sources/Inspector/Resources/AppIcon.png"
 for s in 16 32 128 256 512; do
     sips -z $s $s "$SRC" --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
     sips -z $((s * 2)) $((s * 2)) "$SRC" --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
@@ -54,29 +92,71 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <dict>
     <key>CFBundleName</key><string>$APP_NAME</string>
     <key>CFBundleDisplayName</key><string>$APP_NAME</string>
-    <key>CFBundleIdentifier</key><string>com.extra-vergine.pcbreview</string>
-    <key>CFBundleExecutable</key><string>PCBReview</string>
+    <key>CFBundleIdentifier</key><string>com.renenessler.Inspector</string>
+    <key>CFBundleExecutable</key><string>Inspector</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     $ICON_NAME_KEY
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>$VERSION</string>
-    <key>CFBundleVersion</key><string>$VERSION</string>
+    <key>CFBundleVersion</key><string>$BUILD</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>LSApplicationCategoryType</key><string>public.app-category.developer-tools</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSHumanReadableCopyright</key><string>© $(date +%Y) René</string>
+    <key>ITSAppUsesNonExemptEncryption</key><false/>
 </dict>
 </plist>
 PLIST
 plutil -lint "$APP/Contents/Info.plist" >/dev/null
 
-if [ "${1:-}" = "--no-install" ]; then
+case "$MODE" in
+    --sandbox)
+        # Signed for this Mac only ("-"), with the App Store's sandbox on.
+        codesign --force --sign - --entitlements "$ENTITLEMENTS" "$APP"
+        echo "Signed for this Mac, sandbox on."
+        ;;
+    --notarize)
+        # Hardened runtime and a secure timestamp are what notarization requires.
+        codesign --force --options runtime --timestamp --sign "$IDENTITY" "$APP"
+        codesign --verify --strict --verbose=2 "$APP"
+        ZIP="$OUT/$APP_NAME.zip"
+        rm -f "$ZIP"
+        ditto -c -k --keepParent "$APP" "$ZIP"
+        echo "Sending to Apple for notarization… this usually takes a few minutes."
+        if ! xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait; then
+            echo "error: notarization failed. If it says the profile is missing, see AppStore/README.md, step 3."
+            exit 1
+        fi
+        xcrun stapler staple "$APP"
+        rm -f "$ZIP"
+        ditto -c -k --keepParent "$APP" "$ZIP"
+        spctl --assess --type execute --verbose "$APP"
+        echo "Notarized. To hand out: $ZIP"
+        ;;
+esac
+
+if [ "$MODE" = "--no-install" ]; then
     echo "Built: $APP"
     exit 0
 fi
 
-rm -rf "/Applications/$APP_NAME.app"
-ditto "$APP" "/Applications/$APP_NAME.app"
+# The app used to be called "PCB Review"; take that old copy away so only one is left.
+if [ -e "/Applications/PCB Review.app" ]; then
+    rm -rf "/Applications/PCB Review.app" 2>/dev/null \
+        && echo "Removed the old /Applications/PCB Review.app" \
+        || echo "Note: could not remove the old /Applications/PCB Review.app. Drag it to the Trash."
+fi
+# An older copy can belong to another user (from an earlier install, or a copy dragged in by
+# hand). Then it can't be replaced without an administrator password, so say how.
+DEST="/Applications/$APP_NAME.app"
+if ! { rm -rf "$DEST" 2>/dev/null && ditto "$APP" "$DEST" 2>/dev/null; }; then
+    echo ""
+    echo "error: could not replace $DEST (Permission denied)."
+    echo "Remove the old copy once with your Mac password, then run ./make-app.sh again:"
+    echo "    sudo rm -rf \"$DEST\" \"/Applications/PCB Review.app\""
+    exit 1
+fi
 echo "Installed: /Applications/$APP_NAME.app"
 # Make Finder and the Dock show the current icon, not a cached older one.
 touch "/Applications/$APP_NAME.app"
