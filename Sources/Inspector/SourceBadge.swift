@@ -47,7 +47,7 @@ enum FindingSource: Hashable {
         }
     }
 
-    /// The brand color, for the badge's text and border.
+    /// The brand color, for the badge's text.
     var tint: Color {
         switch self {
         case .kicad: return Color(red: 0.18, green: 0.27, blue: 0.66)
@@ -116,7 +116,6 @@ struct SourceBadge: View {
         .padding(.trailing, size * 0.45)
         .padding(.vertical, size * 0.15)
         .background(Capsule().fill(Self.fill))
-        .overlay(Capsule().strokeBorder(source.tint.opacity(0.4), lineWidth: 1))
         .fixedSize()
         .help(source.help)
         .accessibilityElement(children: .ignore)
