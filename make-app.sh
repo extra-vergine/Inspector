@@ -28,12 +28,15 @@ NOTARY_PROFILE="${NOTARY_PROFILE:-inspector}"
 # A signed build needs its certificate before the long compile, so check that first.
 IDENTITY=""
 if [ "$MODE" = "--notarize" ]; then
-    IDENTITY="$(security find-identity -v -p codesigning | sed -n 's/.*"\(Developer ID Application: .*\)"/\1/p' | head -1)"
+    # Sign by the certificate's SHA-1 hash: a name with an accent (é) can get garbled on the
+    # way to codesign, which then finds no identity.
+    LINE="$(security find-identity -v -p codesigning | grep 'Developer ID Application' | head -1 || true)"
+    IDENTITY="$(echo "$LINE" | awk '{print $2}')"
     if [ -z "$IDENTITY" ]; then
         echo "error: no \"Developer ID Application\" certificate in your keychain. See AppStore/README.md, step 2."
         exit 1
     fi
-    echo "Signing as: $IDENTITY"
+    echo "Signing as: $(echo "$LINE" | sed -n 's/.*"\(.*\)".*/\1/p') ($IDENTITY)"
 fi
 
 ARCH_ARGS=()
