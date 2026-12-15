@@ -1,7 +1,7 @@
 # Draws the Inspector app icon: the mountain and campfire artwork from René's Vector app icon
 # (without its Bézier curves), the PCB tracks and gold vias of the earlier PCB Review icon,
 # and the letters IN in the Space Age font in the center.
-# Usage: python3 Icon/make-icon.py <output folder> [path to the Space Age .ttf]
+# Usage: python3 Icon/make-icon.py <output folder> [font .ttf] [text]  (default: the bundled Space Age, "In")
 #   writes foreground.png (for Icon/AppIcon.icon), full.png (square artwork) and
 #   AppIcon.png (legacy macOS tile, for Sources/Inspector/Resources/AppIcon.png).
 import sys, os
@@ -12,7 +12,7 @@ ARTWORK = os.path.join(HERE, "..", "Sources", "Inspector", "Resources", "About",
 S = 4            # supersampling
 N = 1024
 out = sys.argv[1]
-font_path = sys.argv[2] if len(sys.argv) > 2 else os.path.expanduser("~/Library/Fonts/space age.ttf")
+font_path = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", "Sources", "Inspector", "Resources", "Fonts", "SpaceAge.ttf")
 # Typed "In": in Space Age the lowercase n is the diagonal N shape, so this reads as IN.
 TEXT = sys.argv[3] if len(sys.argv) > 3 else "In"
 
