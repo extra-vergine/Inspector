@@ -215,13 +215,7 @@ struct AppCommands: Commands {
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
-            Button("About Inspector") {
-                NSApp.orderFrontStandardAboutPanel(options: [
-                    .applicationName: "Inspector",
-                    .applicationVersion: "0.3",
-                    NSApplication.AboutPanelOptionKey(rawValue: "Copyright"): "© René Nessler",
-                ])
-            }
+            Button("About Inspector") { AboutWindow.show() }
         }
         CommandGroup(replacing: .newItem) {
             Button("New Window") { openWindow(id: BoardTabs.windowID) }
