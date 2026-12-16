@@ -58,7 +58,11 @@ struct FindingsPanel: View {
                 .padding(.horizontal, 10)
                 .padding(.bottom, 8)
             Divider()
-            if model.report == nil {
+            if model.input == nil {
+                Text("Open a board to check it.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if model.report == nil {
                 VStack(spacing: 8) {
                     ProgressView()
                     Text("Checking the board…").foregroundStyle(.secondary)
