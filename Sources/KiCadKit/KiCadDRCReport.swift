@@ -1,7 +1,8 @@
 import Foundation
 
-/// Reads the JSON report written by `kicad-cli pcb drc --format json`, so
-/// KiCad's own DRC can be shown next to this app's checks as a cross-check.
+/// Reads the JSON report written by `kicad-cli pcb drc --format json`, or saved from
+/// KiCad's Design Rules Checker window (Save… as a .json file), so KiCad's own DRC can be
+/// shown next to this app's checks as a cross-check.
 public enum KiCadDRCReport {
     public struct ParseError: Error, CustomStringConvertible {
         public var description: String
@@ -18,8 +19,10 @@ public enum KiCadDRCReport {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw ParseError(description: "not a KiCad DRC report")
         }
-        if let units = root["coordinate_units"] as? String, units != "mm" {
-            throw ParseError(description: "the report uses \(units); run kicad-cli with --units mm")
+        // kicad-cli is asked for mm; a report saved from KiCad's window uses the units shown there.
+        let unitName = root["coordinate_units"] as? String ?? "mm"
+        guard let scale = unitScale[unitName.lowercased()] else {
+            throw ParseError(description: "the report uses unknown units \"\(unitName)\"")
         }
         let items = board.itemsByUUID
         let version = root["kicad_version"] as? String
@@ -40,7 +43,7 @@ public enum KiCadDRCReport {
                 var found: [BoardItem] = []
                 for it in (v["items"] as? [[String: Any]]) ?? [] {
                     if let pos = it["pos"] as? [String: Any], let x = number(pos["x"]), let y = number(pos["y"]) {
-                        points.append(Point(x, y))
+                        points.append(Point(x * scale, y * scale))
                     }
                     if let d = it["description"] as? String { names.append(d) }
                     if let u = it["uuid"] as? String, let item = items[u] { found.append(item) }
@@ -57,6 +60,43 @@ public enum KiCadDRCReport {
             }
         }
         return out
+    }
+
+    /// Millimeters per unit, by the names KiCad writes in `coordinate_units`.
+    static let unitScale: [String: Double] = ["mm": 1, "mils": 0.0254, "mil": 0.0254, "in": 25.4, "um": 0.001, "µm": 0.001]
+
+    /// What a report says about itself: the board file it was made from and when.
+    public struct Header: Sendable {
+        public var source: String?
+        public var date: String?
+        public var kicadVersion: String?
+    }
+
+    public static func header(from data: Data) -> Header? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              root["violations"] != nil || root["unconnected_items"] != nil else { return nil }
+        return Header(source: root["source"] as? String, date: root["date"] as? String,
+                      kicadVersion: root["kicad_version"] as? String)
+    }
+
+    /// DRC reports saved next to `board`, newest first: `DRC.json` (the name KiCad's
+    /// Design Rules Checker suggests) and any other `.json` with "drc" in its name.
+    /// A report that names a different board file as its source is left out.
+    public static func reports(nextTo board: URL) -> [URL] {
+        let fm = FileManager.default
+        let folder = board.deletingLastPathComponent()
+        let names = (try? fm.contentsOfDirectory(atPath: folder.path)) ?? []
+        let boardName = board.lastPathComponent
+        var found: [(URL, Date)] = []
+        for name in names where name.lowercased().hasSuffix(".json") && name.lowercased().contains("drc") {
+            let url = folder.appendingPathComponent(name)
+            guard let data = try? Data(contentsOf: url), let h = header(from: data) else { continue }
+            if let source = h.source, !source.isEmpty,
+               (source as NSString).lastPathComponent != boardName { continue }
+            let date = (try? fm.attributesOfItem(atPath: url.path)[.modificationDate] as? Date) ?? .distantPast
+            found.append((url, date))
+        }
+        return found.sorted { $0.1 > $1.1 }.map { $0.0 }
     }
 
     private static func number(_ v: Any?) -> Double? {

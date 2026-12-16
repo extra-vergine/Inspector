@@ -213,6 +213,7 @@ extension HelpTopic {
             "KiCad rules (RULES badge): the board's own rules from the .kicad_pro (board setup minimums, net class clearances) and the .kicad_dru (custom rules; the last matching rule wins, as in KiCad).",
             "Fab limits (FAB badge): JLCPCB or PCBWay. Each fab that is turned on is checked; turn on both to check against both at once.",
             "KiCad DRC (DRC badge): KiCad's own DRC (kicad-cli, from KiCad in the Applications folder) runs on the same file as a cross-check, so you can compare.",
+            "Without kicad-cli (and always in the App Store version, which may not start other programs), Inspector reads a DRC report saved from KiCad instead: in the PCB Editor choose Inspect › Design Rules Checker, click Run DRC, then Save… as JSON next to the board (KiCad suggests DRC.json). You can also drop a report onto the window or use Checks › Import KiCad DRC Report…. If the board was saved after the report, the panel says so.",
         ]),
         .heading("Reading the list"),
         .bullets([
