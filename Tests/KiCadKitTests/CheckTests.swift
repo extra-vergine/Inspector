@@ -64,6 +64,29 @@ final class DesignCheckTests: XCTestCase {
         return DesignChecker(input: input, profile: try profile.map { try FabProfiles.load(id: $0) }).run()
     }
 
+    /// A mounting hole with a ring of small via pads, all numbered "1" and without a net:
+    /// KiCad treats same-numbered pads of one footprint as connected, so nothing is reported.
+    /// A pad with another number in the same place still is.
+    func testSameNumberedPadsAreConnected() throws {
+        func pad(_ number: String, x: Double, size: Double, drill: Double) -> String {
+            "(pad \"\(number)\" thru_hole circle (at \(x) 0) (size \(size) \(size)) (drill \(drill)) (layers \"*.Cu\" \"*.Mask\"))"
+        }
+        func board(_ ringNumber: String) throws -> Board {
+            try BoardParser.parse("""
+            (kicad_pcb (version 20260206) (generator "pcbnew") (generator_version "10.0")
+              (layers (0 "F.Cu" signal) (2 "B.Cu" signal))
+              (footprint "MountingHole" (layer "F.Cu") (at 10 10)
+                (property "Reference" "H1" (at 0 0 0) (layer "F.SilkS"))
+                \(pad("1", x: 0, size: 8.6, drill: 4.3))
+                \(pad(ringNumber, x: 3.225, size: 0.9, drill: 0.6))))
+            """)
+        }
+        let same = try run(board("1"))
+        XCTAssertTrue(same.findings.filter { $0.kind == .clearance || $0.kind == .holeClearance }.isEmpty)
+        let other = try run(board("2"))
+        XCTAssertFalse(other.findings.filter { $0.kind == .clearance }.isEmpty)
+    }
+
     func testTrackClearance() throws {
         var b = Board(version: 20260206)
         // Edges 0.1 mm apart.
