@@ -631,7 +631,7 @@ final class BoardModel: ObservableObject {
         drcGeneration += 1
         let generation = drcGeneration
         isRunningDRC = true
-        drcStatus = "Running KiCad DRC…"
+        drcStatus = nil
         let idBase = Self.drcIDBase
         Task.detached(priority: .userInitiated) {
             let out = FileManager.default.temporaryDirectory.appendingPathComponent("inspector-drc-\(UUID().uuidString).json")
@@ -642,14 +642,15 @@ final class BoardModel: ObservableObject {
             process.standardOutput = pipe
             process.standardError = pipe
             var findings: [Finding]?
-            var message: String
+            // Only problems are shown; a normal run speaks through its findings and counts.
+            var message: String?
             do {
                 try process.run()
                 let log = pipe.fileHandleForReading.readDataToEndOfFile()
                 process.waitUntilExit()
                 if let json = try? Data(contentsOf: out) {
                     findings = try KiCadDRCReport.findings(from: json, board: board)
-                    message = "KiCad DRC: \(findings?.count ?? 0) items"
+                    message = nil
                 } else {
                     let text = String(decoding: log, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
                     message = "KiCad DRC wrote no report (exit \(process.terminationStatus)): \(text.suffix(300))"
