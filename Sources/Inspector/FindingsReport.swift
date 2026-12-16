@@ -15,19 +15,30 @@ enum FindingsReport {
         panel.message = "Export the findings as a PDF report"
         panel.isExtensionHidden = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        let text = content(model: model)
+        let created = Date()
+        let text = content(model: model, date: created)
         let paper = NSPrintInfo.shared.paperSize
-        if write(text, to: url, pageSize: paper.width > 100 ? paper : CGSize(width: 595, height: 842)) {
+        let header = PageHeader(boardName: boardName(model: model),
+                                date: DateFormatter.localizedString(from: created, dateStyle: .long, timeStyle: .none))
+        if write(text, to: url, pageSize: paper.width > 100 ? paper : CGSize(width: 595, height: 842), header: header) {
             model.lastReportExport = Date()
         } else {
             model.errorMessage = "Could not write \(url.lastPathComponent)."
         }
     }
 
+    /// The board's name for the page header: the title from the board's title block, or
+    /// else the file name without its extension.
+    @MainActor
+    static func boardName(model: BoardModel) -> String {
+        if let t = model.input?.board.title, !t.isEmpty { return t }
+        return model.url?.deletingPathExtension().lastPathComponent ?? "Board"
+    }
+
     // MARK: Content
 
     @MainActor
-    static func content(model: BoardModel) -> NSAttributedString {
+    static func content(model: BoardModel, date created: Date = Date()) -> NSAttributedString {
         let out = NSMutableAttributedString()
         func para(_ spacingBefore: CGFloat, _ spacingAfter: CGFloat, indent: CGFloat = 0) -> NSParagraphStyle {
             let p = NSMutableParagraphStyle()
@@ -56,7 +67,7 @@ enum FindingsReport {
         if let r = board?.revision, !r.isEmpty { info.append("Rev. " + r) }
         if let c = board?.company, !c.isEmpty { info.append(c) }
         if !info.isEmpty { add(info.joined(separator: " · "), size: 10, color: gray, style: para(0, 2)) }
-        let date = DateFormatter.localizedString(from: Date(), dateStyle: .long, timeStyle: .short)
+        let date = DateFormatter.localizedString(from: created, dateStyle: .long, timeStyle: .short)
         add("Report created " + date, size: 10, color: gray, style: para(0, 10))
 
         if let layers = board?.copperLayers, !layers.isEmpty {
@@ -238,37 +249,107 @@ enum FindingsReport {
         }
     }
 
-    /// Lays the text out on pages with margins and a page number footer.
-    static func write(_ text: NSAttributedString, to url: URL, pageSize: CGSize) -> Bool {
+    /// What the running header shows: the board name on the left, the report date on the right.
+    struct PageHeader {
+        var boardName: String
+        var date: String
+    }
+
+    /// The Inspector logo (the app icon), drawn in the top right corner of the first page.
+    /// Scaled down to 256 pixels, which is sharp at its size on paper and keeps the PDF small.
+    static func logo() -> CGImage? {
+        guard let url = AppResources.url(forResource: "AppIcon", withExtension: "png"),
+              let image = NSImage(contentsOf: url),
+              let full = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        let side = 256
+        guard let small = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return full }
+        small.interpolationQuality = .high
+        small.draw(full, in: CGRect(x: 0, y: 0, width: side, height: side))
+        return small.makeImage() ?? full
+    }
+
+    /// Lays the text out on pages with margins and a page number footer. The first page has
+    /// the Inspector logo in its top right corner, and the text flows around it. The header
+    /// (board name left, date right) starts on page 2, or is on page 1 if there is only one page.
+    static func write(_ text: NSAttributedString, to url: URL, pageSize: CGSize, header: PageHeader) -> Bool {
         let margin: CGFloat = 50
         var box = CGRect(origin: .zero, size: pageSize)
         guard let ctx = CGContext(url as CFURL, mediaBox: &box, [kCGPDFContextCreator: "Inspector"] as CFDictionary) else { return false }
         let setter = CTFramesetterCreateWithAttributedString(text as CFAttributedString)
         let frameRect = CGRect(x: margin, y: margin + 16, width: pageSize.width - 2 * margin, height: pageSize.height - 2 * margin - 16)
+        let logoImage = logo()
+        // The logo sits in the top right corner of the text area, so the page 1 text flows
+        // around it (an L-shaped area). Images in the icon file have transparent padding,
+        // so the drawn square is a little larger than the visible logo.
+        let logoSize: CGFloat = 64, logoPad: CGFloat = logoSize * 0.09
+        let logoRect = CGRect(x: frameRect.maxX - logoSize + logoPad, y: frameRect.maxY - logoSize + logoPad,
+                              width: logoSize, height: logoSize)
+        let firstPagePath: CGPath = {
+            guard logoImage != nil else { return CGPath(rect: frameRect, transform: nil) }
+            let notchX = logoRect.minX + logoPad - 12, notchY = logoRect.minY + logoPad - 8
+            let p = CGMutablePath()
+            p.move(to: CGPoint(x: frameRect.minX, y: frameRect.minY))
+            p.addLine(to: CGPoint(x: frameRect.maxX, y: frameRect.minY))
+            p.addLine(to: CGPoint(x: frameRect.maxX, y: notchY))
+            p.addLine(to: CGPoint(x: notchX, y: notchY))
+            p.addLine(to: CGPoint(x: notchX, y: frameRect.maxY))
+            p.addLine(to: CGPoint(x: frameRect.minX, y: frameRect.maxY))
+            p.closeSubpath()
+            return p
+        }()
+        func path(page: Int) -> CGPath { page == 0 ? firstPagePath : CGPath(rect: frameRect, transform: nil) }
         // First pass: where each page starts, so the footer can say "of N".
         var ranges: [CFRange] = []
         var start = 0
         while start < text.length {
-            let frame = CTFramesetterCreateFrame(setter, CFRange(location: start, length: 0), CGPath(rect: frameRect, transform: nil), nil)
+            let frame = CTFramesetterCreateFrame(setter, CFRange(location: start, length: 0), path(page: ranges.count), nil)
             let visible = CTFrameGetVisibleStringRange(frame)
             guard visible.length > 0 else { break }
             ranges.append(visible)
             start += visible.length
         }
         if ranges.isEmpty { ranges = [CFRange(location: 0, length: 0)] }
+        let gray = NSColor(white: 0.45, alpha: 1)
+        func line(_ s: String) -> (CTLine, CGFloat) {
+            let l = CTLineCreateWithAttributedString(NSAttributedString(string: s, attributes: [
+                .font: NSFont.systemFont(ofSize: 8), .foregroundColor: gray,
+            ]))
+            return (l, CGFloat(CTLineGetTypographicBounds(l, nil, nil, nil)))
+        }
         for (i, range) in ranges.enumerated() {
             ctx.beginPDFPage(nil)
-            let frame = CTFramesetterCreateFrame(setter, range, CGPath(rect: frameRect, transform: nil), nil)
+            let frame = CTFramesetterCreateFrame(setter, range, path(page: i), nil)
             drawBadges(frame, in: ctx)
             CTFrameDraw(frame, ctx)
             drawImages(frame, in: ctx)
-            let footer = NSAttributedString(string: "Page \(i + 1) of \(ranges.count)", attributes: [
-                .font: NSFont.systemFont(ofSize: 8), .foregroundColor: NSColor(white: 0.45, alpha: 1),
-            ])
-            let line = CTLineCreateWithAttributedString(footer)
-            let w = CTLineGetTypographicBounds(line, nil, nil, nil)
-            ctx.textPosition = CGPoint(x: (pageSize.width - CGFloat(w)) / 2, y: margin - 10)
-            CTLineDraw(line, ctx)
+            if i == 0, let logoImage {
+                ctx.interpolationQuality = .high
+                ctx.draw(logoImage, in: logoRect)
+            }
+            if i > 0 || ranges.count == 1 {
+                // Running header in the top margin: board name left, date right, a thin rule below.
+                let y = pageSize.height - margin + 18
+                let (date, dateWidth) = line(header.date)
+                ctx.textPosition = CGPoint(x: frameRect.maxX - dateWidth, y: y)
+                CTLineDraw(date, ctx)
+                // A long name is cut short with "…" so it never runs into the date.
+                let (full, _) = line(header.boardName)
+                let room = Double(frameRect.width - dateWidth - 20)
+                let (dots, _) = line("…")
+                let name = CTLineCreateTruncatedLine(full, room, .end, dots) ?? full
+                ctx.textPosition = CGPoint(x: frameRect.minX, y: y)
+                CTLineDraw(name, ctx)
+                ctx.setStrokeColor(NSColor(white: 0.75, alpha: 1).cgColor)
+                ctx.setLineWidth(0.5)
+                ctx.move(to: CGPoint(x: frameRect.minX, y: y - 5))
+                ctx.addLine(to: CGPoint(x: frameRect.maxX, y: y - 5))
+                ctx.strokePath()
+            }
+            let (footer, w) = line("Page \(i + 1) of \(ranges.count)")
+            ctx.textPosition = CGPoint(x: (pageSize.width - w) / 2, y: margin - 10)
+            CTLineDraw(footer, ctx)
             ctx.endPDFPage()
         }
         ctx.closePDF()
