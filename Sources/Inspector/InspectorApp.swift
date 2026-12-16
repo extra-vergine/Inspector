@@ -462,28 +462,37 @@ struct ContentView: View {
     var showWelcome = true
 
     var body: some View {
-        HSplitView {
-            LayerPanel()
-                .frame(minWidth: 200, idealWidth: 230, maxWidth: 300)
-            VStack(spacing: 0) {
-                LayerTabBar()
+        // Side panels vs board view: 1/3 to 2/3 of the window, as in Vector. The two side
+        // panels share their third about 2:3 (layers : findings), never below their minimums.
+        GeometryReader { geo in
+            let third = geo.size.width / 3
+            let left = max(200, third * 0.4)
+            let right = max(280, third - left)
+            HStack(spacing: 0) {
+                LayerPanel()
+                    .frame(width: left)
                 Divider()
-                if let input = model.input {
-                    if model.viewMode == .twoD {
-                        BoardCanvasView(board: input.board)
+                VStack(spacing: 0) {
+                    LayerTabBar()
+                    Divider()
+                    if let input = model.input {
+                        if model.viewMode == .twoD {
+                            BoardCanvasView(board: input.board)
+                        } else {
+                            ThreeDArea()
+                        }
+                    } else if showWelcome {
+                        EmptyStateView()
                     } else {
-                        ThreeDArea()
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                } else if showWelcome {
-                    EmptyStateView()
-                } else {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
+                .frame(maxWidth: .infinity)
+                Divider()
+                SidePanelView()
+                    .frame(width: right)
             }
-            .frame(minWidth: 400)
-            SidePanelView()
-                .frame(minWidth: 260, idealWidth: 320, maxWidth: 460)
         }
         .navigationTitle(model.windowTitle)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
