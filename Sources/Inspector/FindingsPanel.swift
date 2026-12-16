@@ -145,15 +145,15 @@ struct FindingsPanel: View {
         }
     }
 
-    /// A badge that turns its source on or off. Off, it is faded and gray.
+    /// A badge that turns its source on or off. Off, it is faded but keeps its colors,
+    /// so the fab logos stay recognizable.
     private func sourceButton(_ source: FindingsSource) -> some View {
         let on = model.shownSources.contains(source)
         return Button {
             model.toggle(source)
         } label: {
             SourceBadge(source.badge, size: 17)
-                .saturation(on ? 1 : 0)
-                .opacity(on ? 1 : 0.4)
+                .opacity(on ? 1 : 0.45)
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
