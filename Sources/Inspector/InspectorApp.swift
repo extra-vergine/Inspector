@@ -460,18 +460,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct ContentView: View {
     @EnvironmentObject var model: BoardModel
     var showWelcome = true
+    /// Each side panel's share of the window width, remembered between launches.
+    @AppStorage("leftPanelShare") private var leftShare: Double = 0.25
+    @AppStorage("rightPanelShare") private var rightShare: Double = 0.25
+    /// The panel's width when the current drag began.
+    @State private var dragStart: CGFloat?
+    static let leftMin: CGFloat = 200, rightMin: CGFloat = 280, centerMin: CGFloat = 400
 
     var body: some View {
-        // As in Vector: each side panel takes 1/4 of the window and the board view the
-        // middle 1/2, never below the panels' minimum widths.
+        // As in Vector: each side panel starts at 1/4 of the window and the board view at the
+        // middle 1/2. The dividers can be dragged; the panels keep their share of the width
+        // when the window is resized. Double-click a divider to go back to 1/4.
         GeometryReader { geo in
-            let quarter = geo.size.width / 4
-            let left = max(200, quarter)
-            let right = max(280, quarter)
+            let w = max(geo.size.width, 1)
+            let right = min(max(Self.rightMin, CGFloat(rightShare) * w), w - Self.leftMin - Self.centerMin)
+            let left = min(max(Self.leftMin, CGFloat(leftShare) * w), w - right - Self.centerMin)
             HStack(spacing: 0) {
                 LayerPanel()
                     .frame(width: left)
-                Divider()
+                PanelSplitter(
+                    onDrag: { dx in
+                        if dragStart == nil { dragStart = left }
+                        leftShare = Double((dragStart! + dx) / w)
+                    },
+                    onEnd: { dragStart = nil; leftShare = Double(left / w) },
+                    onReset: { leftShare = 0.25 })
                 VStack(spacing: 0) {
                     LayerTabBar()
                     Divider()
@@ -489,7 +502,13 @@ struct ContentView: View {
                     }
                 }
                 .frame(maxWidth: .infinity)
-                Divider()
+                PanelSplitter(
+                    onDrag: { dx in
+                        if dragStart == nil { dragStart = right }
+                        rightShare = Double((dragStart! - dx) / w)
+                    },
+                    onEnd: { dragStart = nil; rightShare = Double(right / w) },
+                    onReset: { rightShare = 0.25 })
                 SidePanelView()
                     .frame(width: right)
             }
@@ -511,6 +530,35 @@ struct ContentView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
+    }
+}
+
+/// A divider between two panels that can be dragged sideways; double-click resets it.
+struct PanelSplitter: View {
+    let onDrag: (CGFloat) -> Void
+    let onEnd: () -> Void
+    let onReset: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Divider()
+            .overlay(
+                Color.clear
+                    .frame(width: 9)
+                    .contentShape(Rectangle())
+                    .onHover { inside in
+                        guard inside != hovering else { return }
+                        hovering = inside
+                        if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
+                    }
+                    .gesture(
+                        DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                            .onChanged { onDrag($0.translation.width) }
+                            .onEnded { _ in onEnd() }
+                    )
+                    .onTapGesture(count: 2) { onReset() }
+            )
+            .zIndex(1)
     }
 }
 

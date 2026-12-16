@@ -117,10 +117,12 @@ struct FindingsPanel: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     stamp(model.isChecking || model.isRunningDRC ? "Running…" : model.lastTestRun.map { "Last run " + Self.when($0) })
-                    if model.isChecking || model.isRunningDRC { ProgressView().controlSize(.mini) }
-                }
-                if let seconds = model.lastTestDuration ?? model.report?.seconds {
-                    stamp(String(format: "%.1f seconds", seconds))
+                    if model.isChecking || model.isRunningDRC {
+                        ProgressView().controlSize(.mini)
+                    } else if let seconds = model.lastTestDuration ?? model.report?.seconds {
+                        Spacer(minLength: 8)
+                        stamp(String(format: "%.1f seconds", seconds))
+                    }
                 }
                 if let saved = model.lastReportExport {
                     stamp("Report last saved " + Self.when(saved))
@@ -138,22 +140,29 @@ struct FindingsPanel: View {
             HStack(spacing: 4) {
                 ForEach(FindingsSource.allCases, id: \.self) { sourceButton($0).frame(maxWidth: .infinity) }
             }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) { sourceButton(.kicadDRC); sourceButton(.kicadRules) }
-                HStack(spacing: 8) { sourceButton(.jlcpcb); sourceButton(.pcbway) }
+            // Very narrow panel: two rows of two.
+            VStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    sourceButton(.kicadDRC).frame(maxWidth: .infinity)
+                    sourceButton(.kicadRules).frame(maxWidth: .infinity)
+                }
+                HStack(spacing: 4) {
+                    sourceButton(.jlcpcb).frame(maxWidth: .infinity)
+                    sourceButton(.pcbway).frame(maxWidth: .infinity)
+                }
             }
         }
     }
 
-    /// A badge that turns its source on or off. Off, it is faded and gray.
+    /// A badge that turns its source on or off. Off, it is faded but keeps its colors,
+    /// so the fab logos stay recognizable.
     private func sourceButton(_ source: FindingsSource) -> some View {
         let on = model.shownSources.contains(source)
         return Button {
             model.toggle(source)
         } label: {
-            SourceBadge(source.badge, size: 17)
-                .saturation(on ? 1 : 0)
-                .opacity(on ? 1 : 0.4)
+            SourceBadge(source.badge, size: 16, showsLabel: false)
+                .opacity(on ? 1 : 0.45)
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)

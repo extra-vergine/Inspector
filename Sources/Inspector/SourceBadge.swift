@@ -100,10 +100,14 @@ struct SourceBadge: View {
     let source: FindingSource
     /// The logo's height in points; the text follows it.
     var size: CGFloat = 13
+    /// False leaves out "DRC", "RULES" or "FAB" where space is tight; KiCad keeps its text,
+    /// since its two badges share a logo.
+    var showsLabel = true
 
-    init(_ source: FindingSource, size: CGFloat = 13) {
+    init(_ source: FindingSource, size: CGFloat = 13, showsLabel: Bool = true) {
         self.source = source
         self.size = size
+        self.showsLabel = showsLabel
     }
 
     init(_ suite: CheckSuite, size: CGFloat = 13) {
@@ -113,13 +117,15 @@ struct SourceBadge: View {
     var body: some View {
         HStack(spacing: size * 0.3) {
             logo
-            Text(source.label)
-                .font(.system(size: size * 0.78, weight: .heavy, design: .rounded))
-                .foregroundStyle(source.tint)
-                .fixedSize()
+            if labelShown {
+                Text(source.label)
+                    .font(.system(size: size * 0.78, weight: .heavy, design: .rounded))
+                    .foregroundStyle(source.tint)
+                    .fixedSize()
+            }
         }
         .padding(.leading, size * 0.25)
-        .padding(.trailing, size * 0.45)
+        .padding(.trailing, labelShown ? size * 0.45 : size * 0.25)
         .padding(.vertical, size * 0.15)
         .background(Capsule().fill(Self.fill))
         .fixedSize()
@@ -127,6 +133,8 @@ struct SourceBadge: View {
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(source.name) \(source.label)")
     }
+
+    private var labelShown: Bool { showsLabel || source.logo == nil || source.logoIsSquare }
 
     @ViewBuilder private var logo: some View {
         if let image = source.logo {
