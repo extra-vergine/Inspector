@@ -621,11 +621,24 @@ final class BoardModel: ObservableObject {
         "/usr/local/bin/kicad-cli",
     ].first { FileManager.default.isExecutableFile(atPath: $0) }
 
+    /// How to get a report from KiCad by hand, for the App Store build and when kicad-cli is missing.
+    static let drcReportHint = "In KiCad's PCB Editor choose Inspect › Design Rules Checker, click Run DRC, then Save… and pick the JSON format, next to the board (KiCad suggests DRC.json). Inspector reads it from there, or drop the report onto the window."
+
     /// Runs `kicad-cli pcb drc` on the open file and shows its results as a third section.
+    /// The App Store build is sandboxed and may not start other programs, so it reads a
+    /// DRC report saved from KiCad next to the board instead; so does a Mac without kicad-cli.
     func runKiCadDRC() {
         guard let url, let board = input?.board else { return }
-        guard let cli = Self.kicadCLI else {
-            drcStatus = "KiCad DRC was skipped: kicad-cli was not found. Install KiCad in /Applications to include it."
+        guard !SandboxAccess.isSandboxed, let cli = Self.kicadCLI else {
+            if let report = KiCadDRCReport.reports(nextTo: url).first {
+                importDRCReport(report, board: board, boardURL: url)
+            } else {
+                drcFindings = nil
+                drcStatus = (SandboxAccess.isSandboxed
+                    ? "No KiCad DRC report next to the board. "
+                    : "KiCad DRC was skipped: kicad-cli was not found, and there is no KiCad DRC report next to the board. ")
+                    + Self.drcReportHint
+            }
             return
         }
         drcGeneration += 1
@@ -673,6 +686,57 @@ final class BoardModel: ObservableObject {
                 self.noteTestsFinished()
             }
         }
+    }
+
+    /// Shows a KiCad DRC report (JSON) as the KiCad DRC findings, for File › Import KiCad DRC
+    /// Report…, a dropped report, or one found next to the board.
+    func importDRCReport(_ reportURL: URL) {
+        guard let url, let board = input?.board else { return }
+        importDRCReport(reportURL, board: board, boardURL: url)
+        noteTestsFinished()
+    }
+
+    private func importDRCReport(_ reportURL: URL, board: Board, boardURL: URL) {
+        drcGeneration += 1   // a kicad-cli run still going must not overwrite this
+        isRunningDRC = false
+        let name = reportURL.lastPathComponent
+        do {
+            let data = try Data(contentsOf: reportURL)
+            if let source = KiCadDRCReport.header(from: data)?.source, !source.isEmpty,
+               (source as NSString).lastPathComponent != boardURL.lastPathComponent {
+                drcStatus = "\(name) is a report for \(source), not for \(boardURL.lastPathComponent)."
+                return
+            }
+            let found = try KiCadDRCReport.findings(from: data, board: board)
+            drcFindings = found.enumerated().map { i, f in
+                var f = f
+                f.id = Self.drcIDBase + i
+                return f
+            }
+            if let id = selectedFindingID, id >= Self.drcIDBase { selectedFindingID = nil }
+            let fm = FileManager.default
+            let reportDate = (try? fm.attributesOfItem(atPath: reportURL.path)[.modificationDate]) as? Date
+            let boardDate = (try? fm.attributesOfItem(atPath: boardURL.path)[.modificationDate]) as? Date
+            var status = "KiCad DRC from \(name)"
+            if let reportDate { status += ", saved " + reportDate.formatted(date: .abbreviated, time: .shortened) }
+            status += "."
+            if let reportDate, let boardDate, boardDate > reportDate.addingTimeInterval(1) {
+                status += " The board was saved after this report, so run DRC in KiCad again and save the report to bring it up to date."
+            }
+            drcStatus = status
+        } catch {
+            drcStatus = "Could not read \(name): \(error)"
+        }
+    }
+
+    /// File › Import KiCad DRC Report…
+    func chooseDRCReport() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = url?.deletingLastPathComponent()
+        panel.message = "Choose a DRC report saved from KiCad's Design Rules Checker as JSON"
+        if panel.runModal() == .OK, let chosen = panel.url { importDRCReport(chosen) }
     }
 
     /// Selects a finding, makes its layer and items visible and zooms to it.

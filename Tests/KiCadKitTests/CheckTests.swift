@@ -220,7 +220,25 @@ final class KiCadDRCReportTests: XCTestCase {
         XCTAssertTrue(f[0].message.hasPrefix("Clearance violation"))
         XCTAssertEqual(f[1].kind, .drcUnconnected)
         XCTAssertEqual(f[1].severity, .warning)
-        XCTAssertThrowsError(try KiCadDRCReport.findings(from: Data("{\"coordinate_units\": \"mils\"}".utf8), board: board))
+        XCTAssertThrowsError(try KiCadDRCReport.findings(from: Data("{\"coordinate_units\": \"furlongs\"}".utf8), board: board))
+
+        // A report saved from KiCad's window in mils.
+        let mils = json.replacingOccurrences(of: "\"mm\"", with: "\"mils\"")
+        let g = try KiCadDRCReport.findings(from: Data(mils.utf8), board: board)
+        XCTAssertEqual(g[0].location.x, 120.5 * 0.0254, accuracy: 1e-9)
+    }
+
+    func testReportsNextToBoard() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("drc-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let board = dir.appendingPathComponent("A.kicad_pcb")
+        let report = #"{"source": "A.kicad_pcb", "violations": []}"#
+        try Data(report.utf8).write(to: dir.appendingPathComponent("DRC.json"))
+        try Data(#"{"source": "B.kicad_pcb", "violations": []}"#.utf8).write(to: dir.appendingPathComponent("B-drc.json"))
+        try Data(#"{"name": "not a report"}"#.utf8).write(to: dir.appendingPathComponent("drc-settings.json"))
+        XCTAssertEqual(KiCadDRCReport.reports(nextTo: board).map(\.lastPathComponent), ["DRC.json"])
+        XCTAssertEqual(KiCadDRCReport.header(from: Data(report.utf8))?.source, "A.kicad_pcb")
     }
 }
 

@@ -177,11 +177,15 @@ fi
 # An older copy can belong to another user (from an earlier install, or a copy dragged in by
 # hand). Then it can't be replaced without an administrator password, so say how.
 DEST="/Applications/$APP_NAME.app"
-if ! { rm -rf "$DEST" 2>/dev/null && ditto "$APP" "$DEST" 2>/dev/null; }; then
+INSTALL_LOG="$OUT/install-error.txt"
+if ! { rm -rf "$DEST" && ditto "$APP" "$DEST"; } 2>"$INSTALL_LOG"; then
     echo ""
-    echo "error: could not replace $DEST (Permission denied)."
-    echo "Remove the old copy once with your Mac password, then run ./make-app.sh again:"
+    echo "error: could not install into $DEST. macOS said:"
+    sed 's/^/    /' "$INSTALL_LOG"
+    echo "If it says \"Permission denied\" or \"Operation not permitted\", remove the old copy once"
+    echo "with your Mac password, then run ./make-app.sh again:"
     echo "    sudo rm -rf \"$DEST\" \"/Applications/PCB Review.app\""
+    echo "(\"Operation not permitted\" can also mean Terminal needs System Settings › Privacy & Security › App Management.)"
     exit 1
 fi
 echo "Installed: /Applications/$APP_NAME.app"

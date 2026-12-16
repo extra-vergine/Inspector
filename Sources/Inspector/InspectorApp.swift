@@ -329,6 +329,9 @@ struct AppCommands: Commands {
                 .keyboardShortcut("k", modifiers: [.command, .shift])
             Button("Copy Findings as Text") { model.copyFindings() }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
+            Divider()
+            Button("Import KiCad DRC Report…") { model.chooseDRCReport() }
+                .disabled(model.input == nil)
         }
     }
 }
@@ -517,8 +520,13 @@ struct ContentView: View {
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                guard let url, url.pathExtension == "kicad_pcb" else { return }
-                DispatchQueue.main.async { model.open(url) }
+                guard let url else { return }
+                switch url.pathExtension.lowercased() {
+                case "kicad_pcb": DispatchQueue.main.async { model.open(url) }
+                // A DRC report saved from KiCad, shown as the KiCad DRC findings.
+                case "json": DispatchQueue.main.async { model.importDRCReport(url) }
+                default: break
+                }
             }
             return true
         }

@@ -27,7 +27,9 @@ The notarized build is not sandboxed and works exactly like the normal build.
 
 Signs the app for this Mac only, with the sandbox from `Inspector.entitlements`, and installs it.
 Things to try: open a board (the app asks once for its folder), Open Recent after a relaunch,
-the 3D view, exports, datasheet download, and the KiCad DRC cross-check (kicad-cli).
+the 3D view, exports, datasheet download, and the KiCad DRC badge: the sandboxed app does not
+run kicad-cli; it reads a DRC report saved from KiCad (Design Rules Checker › Save… as JSON,
+next to the board, e.g. DRC.json), or one dropped onto the window / Checks › Import KiCad DRC Report….
 
 ## What the sandbox changes in the app
 
