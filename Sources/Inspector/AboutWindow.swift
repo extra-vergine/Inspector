@@ -30,16 +30,21 @@ enum AboutWindow {
     }
 }
 
+/// The app's version, as in the About box and the PDF report: "0.3 (12)", or "0.3" without a build number.
+enum AppVersion {
+    static var text: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "0.3"
+        let build = info?["CFBundleVersion"] as? String ?? ""
+        return build.isEmpty ? short : "\(short) (\(build))"
+    }
+}
+
 private struct AboutView: View {
     private let artwork = AboutArtwork.image
     private let width: CGFloat = 320
 
-    private var version: String {
-        let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "0.3"
-        let build = info?["CFBundleVersion"] as? String ?? ""
-        return build.isEmpty ? "Version \(short)" : "Version \(short) (\(build))"
-    }
+    private var version: String { "Version " + AppVersion.text }
 
     var body: some View {
         VStack(spacing: 0) {

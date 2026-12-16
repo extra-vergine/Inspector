@@ -231,7 +231,7 @@ extension HelpTopic {
             ("⌘↑  /  ⌘↓", "Previous / next finding"),
             ("⇧⌘K", "Run Tests Again (KiCad DRC included)"),
             ("⇧⌘C", "Copy Findings as Text"),
-            ("Export PDF Report…", "Saves every finding, grouped by check, with the board name, the date and the counts. The Inspector logo is at the top right of the first page, and a header with the board name and date runs along the top of the pages (from page 2, or on page 1 if the report has only one page)"),
+            ("Export PDF Report…", "Saves every finding, grouped by check, with the board name, the date, the Inspector version and the counts. The Inspector logo is at the top right of the first page, and a header with the board name and date runs along the top of the pages (from page 2, or on page 1 if the report has only one page)"),
         ]),
     ])
 
