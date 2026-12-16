@@ -68,7 +68,8 @@ enum FindingsReport {
         if let c = board?.company, !c.isEmpty { info.append(c) }
         if !info.isEmpty { add(info.joined(separator: " · "), size: 10, color: gray, style: para(0, 2)) }
         let date = DateFormatter.localizedString(from: created, dateStyle: .long, timeStyle: .short)
-        add("Report created " + date, size: 10, color: gray, style: para(0, 10))
+        add("Report created " + date, size: 10, color: gray, style: para(0, 2))
+        add("Inspector version: " + AppVersion.text, size: 10, color: gray, style: para(0, 10))
 
         if let layers = board?.copperLayers, !layers.isEmpty {
             add("Copper layers", size: 14, weight: .semibold, style: para(6, 4))
