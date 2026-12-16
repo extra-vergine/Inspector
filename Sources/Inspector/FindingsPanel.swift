@@ -117,10 +117,12 @@ struct FindingsPanel: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     stamp(model.isChecking || model.isRunningDRC ? "Running…" : model.lastTestRun.map { "Last run " + Self.when($0) })
-                    if model.isChecking || model.isRunningDRC { ProgressView().controlSize(.mini) }
-                }
-                if let seconds = model.lastTestDuration ?? model.report?.seconds {
-                    stamp(String(format: "%.1f seconds", seconds))
+                    if model.isChecking || model.isRunningDRC {
+                        ProgressView().controlSize(.mini)
+                    } else if let seconds = model.lastTestDuration ?? model.report?.seconds {
+                        Spacer(minLength: 8)
+                        stamp(String(format: "%.1f seconds", seconds))
+                    }
                 }
                 if let saved = model.lastReportExport {
                     stamp("Report last saved " + Self.when(saved))
