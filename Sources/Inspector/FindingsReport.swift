@@ -100,14 +100,14 @@ enum FindingsReport {
         add("\(count(.error)) errors · \(count(.warning)) warnings · \(count(.info)) info · \(all.count) findings in all",
             size: 11, style: para(0, 2))
         if let r = model.report {
-            add("Checks: " + (r.profile.map { "KiCad rules + \($0.name)" } ?? "KiCad rules only")
+            add("Checks: " + (r.profiles.isEmpty ? "KiCad rules only" : "KiCad rules + " + r.profiles.map(\.name).joined(separator: " + "))
                 + (model.drcFindings != nil ? ", with KiCad DRC as a cross-check" : ""), size: 10, color: gray, style: para(0, 2))
             for line in r.applied { add("• " + line, size: 9, color: gray, style: para(0, 1, indent: 8)) }
         }
 
         let units = model.units, o = model.userOrigin
         var suites: [CheckSuite] = [.kicad]
-        if let p = model.report?.profile { suites.append(.fab(id: p.id, name: p.name)) }
+        for p in model.report?.profiles ?? [] { suites.append(.fab(id: p.id, name: p.name)) }
         if model.drcFindings != nil { suites.append(.kicadDRC) }
         for suite in suites {
             let mine = all.filter { $0.suite == suite }
