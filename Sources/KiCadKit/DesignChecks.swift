@@ -158,6 +158,10 @@ private struct Owner {
     var label: String
     var zoneClearance: Double?
     var bounds: Rect
+    /// For a numbered pad: its footprint and pad number. KiCad treats pads with the same
+    /// number in the same footprint as connected, even without a net (e.g. the ring of
+    /// small via pads around a mounting hole).
+    var padGroup: String? = nil
 }
 
 private struct Limit {
@@ -270,7 +274,8 @@ private struct Run {
             for (p, pad) in fp.pads.enumerated() {
                 let shape = CheckShape.pad(pad)
                 let o = add(Owner(item: .pad(footprint: f, pad: p), net: pad.net, type: "Pad",
-                                  label: "pad \(fp.reference)-\(pad.number) (\(netLabel(pad.net)))", bounds: shape.bounds))
+                                  label: "pad \(fp.reference)-\(pad.number) (\(netLabel(pad.net)))", bounds: shape.bounds,
+                                  padGroup: pad.number.isEmpty ? nil : "\(f)|\(pad.number)"))
                 if pad.kind != .npThruHole {
                     for l in pad.copperLayers { copper[l, default: []].append((o, shape)) }
                 }
@@ -460,6 +465,7 @@ private struct Run {
     }
 
     static func differentNets(_ a: Owner, _ b: Owner) -> Bool {
+        if let ga = a.padGroup, ga == b.padGroup { return false }
         guard let na = a.net, let nb = b.net, !na.isEmpty, !nb.isEmpty else { return true }
         return na != nb
     }
