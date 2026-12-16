@@ -30,11 +30,11 @@ enum AboutWindow {
     }
 }
 
-/// The app's version, as in the About box and the PDF report: "0.3 (12)", or "0.3" without a build number.
+/// The app's version, as in the About box and the PDF report: "1.0 (12)", or "1.0" without a build number.
 enum AppVersion {
     static var text: String {
         let info = Bundle.main.infoDictionary
-        let short = info?["CFBundleShortVersionString"] as? String ?? "0.3"
+        let short = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = info?["CFBundleVersion"] as? String ?? ""
         return build.isEmpty ? short : "\(short) (\(build))"
     }
