@@ -462,12 +462,12 @@ struct ContentView: View {
     var showWelcome = true
 
     var body: some View {
-        // Side panels vs board view: 1/3 to 2/3 of the window, as in Vector. The two side
-        // panels share their third about 2:3 (layers : findings), never below their minimums.
+        // As in Vector: each side panel takes 1/4 of the window and the board view the
+        // middle 1/2, never below the panels' minimum widths.
         GeometryReader { geo in
-            let third = geo.size.width / 3
-            let left = max(200, third * 0.4)
-            let right = max(280, third - left)
+            let quarter = geo.size.width / 4
+            let left = max(200, quarter)
+            let right = max(280, quarter)
             HStack(spacing: 0) {
                 LayerPanel()
                     .frame(width: left)
