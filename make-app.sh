@@ -17,7 +17,7 @@ case "$MODE" in
 esac
 
 APP_NAME="Inspector"
-VERSION="0.3"
+VERSION="1.0"
 # Must go up with every build sent to Apple.
 BUILD="${BUILD:-$(date +%Y%m%d%H%M)}"
 OUT=".build/app"
