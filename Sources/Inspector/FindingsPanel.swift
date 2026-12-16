@@ -138,9 +138,16 @@ struct FindingsPanel: View {
             HStack(spacing: 4) {
                 ForEach(FindingsSource.allCases, id: \.self) { sourceButton($0).frame(maxWidth: .infinity) }
             }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) { sourceButton(.kicadDRC); sourceButton(.kicadRules) }
-                HStack(spacing: 8) { sourceButton(.jlcpcb); sourceButton(.pcbway) }
+            // Very narrow panel: two rows of two.
+            VStack(spacing: 6) {
+                HStack(spacing: 4) {
+                    sourceButton(.kicadDRC).frame(maxWidth: .infinity)
+                    sourceButton(.kicadRules).frame(maxWidth: .infinity)
+                }
+                HStack(spacing: 4) {
+                    sourceButton(.jlcpcb).frame(maxWidth: .infinity)
+                    sourceButton(.pcbway).frame(maxWidth: .infinity)
+                }
             }
         }
     }
@@ -152,7 +159,7 @@ struct FindingsPanel: View {
         return Button {
             model.toggle(source)
         } label: {
-            SourceBadge(source.badge, size: 17)
+            SourceBadge(source.badge, size: 16, showsLabel: false)
                 .opacity(on ? 1 : 0.45)
                 .contentShape(Capsule())
         }
