@@ -134,23 +134,12 @@ struct FindingsPanel: View {
         }
     }
 
-    /// The four sources as on/off badges: KiCad DRC, KiCad rules, JLCPCB, PCBWay.
+    /// The four sources as on/off badges in a 2×2 grid of equal-width badges at full size:
+    /// KiCad DRC and KiCad rules on top, JLCPCB and PCBWay below.
     private var sourcePicker: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) {
-                ForEach(FindingsSource.allCases, id: \.self) { sourceButton($0).frame(maxWidth: .infinity) }
-            }
-            // Very narrow panel: two rows of two.
-            VStack(spacing: 6) {
-                HStack(spacing: 4) {
-                    sourceButton(.kicadDRC).frame(maxWidth: .infinity)
-                    sourceButton(.kicadRules).frame(maxWidth: .infinity)
-                }
-                HStack(spacing: 4) {
-                    sourceButton(.jlcpcb).frame(maxWidth: .infinity)
-                    sourceButton(.pcbway).frame(maxWidth: .infinity)
-                }
-            }
+        Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+            GridRow { sourceButton(.kicadDRC); sourceButton(.kicadRules) }
+            GridRow { sourceButton(.jlcpcb); sourceButton(.pcbway) }
         }
     }
 
@@ -161,7 +150,7 @@ struct FindingsPanel: View {
         return Button {
             model.toggle(source)
         } label: {
-            SourceBadge(source.badge, size: 16, showsLabel: false)
+            SourceBadge(source.badge, size: 18, fillsWidth: true)
                 .opacity(on ? 1 : 0.45)
                 .contentShape(Capsule())
         }

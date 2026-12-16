@@ -217,7 +217,7 @@ extension HelpTopic {
         .heading("Reading the list"),
         .bullets([
             "Under the badges, for the sources that are on: the blue Σ is the total number of findings, the red mark counts errors, the orange mark counts warnings and the purple circle with a slash counts KiCad DRC violations.",
-            "Errors, Warnings and Violations are on/off buttons that show or hide findings in the list. Errors and Warnings go by severity; Violations shows or hides KiCad DRC's Violations group.",
+            "Errors, Warnings and Violations are on/off buttons that show or hide findings in the list. A finding shows when any button that is on matches it, so a KiCad DRC violation that is a warning shows with either Warnings or Violations on.",
             "Below the Run Tests Again and Export PDF Report buttons are the date and time of the last run and how many seconds it took.",
             "Click a finding to zoom to it; its items flash red on the board. The details below the list show the rule, the measured value and the limit.",
             "A question mark means the fab's value was not confirmed word for word on its page, so it gives a warning rather than an error. Silkscreen limits also give warnings.",

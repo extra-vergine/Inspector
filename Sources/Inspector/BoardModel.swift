@@ -107,13 +107,13 @@ struct FindingFilter: Equatable {
     /// KiCad DRC's "Violations" group (kicad-cli's `violations` section).
     var violations = true
 
+    /// A finding shows when any button that is on matches it: a KiCad DRC violation that is
+    /// also a warning shows with Warnings on, with Violations on, or both.
     func includes(_ f: Finding) -> Bool {
-        if f.kind == .drcViolation && !violations { return false }
-        switch f.severity {
-        case .error: return errors
-        case .warning: return warnings
-        case .info: return true
-        }
+        if f.severity == .info { return true }
+        return (errors && f.severity == .error)
+            || (warnings && f.severity == .warning)
+            || (violations && f.kind == .drcViolation)
     }
 }
 

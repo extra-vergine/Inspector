@@ -103,11 +103,15 @@ struct SourceBadge: View {
     /// False leaves out "DRC", "RULES" or "FAB" where space is tight; KiCad keeps its text,
     /// since its two badges share a logo.
     var showsLabel = true
+    /// True stretches the capsule to the width it is offered, with the logo and text centered,
+    /// so badges side by side can all be the same width.
+    var fillsWidth = false
 
-    init(_ source: FindingSource, size: CGFloat = 13, showsLabel: Bool = true) {
+    init(_ source: FindingSource, size: CGFloat = 13, showsLabel: Bool = true, fillsWidth: Bool = false) {
         self.source = source
         self.size = size
         self.showsLabel = showsLabel
+        self.fillsWidth = fillsWidth
     }
 
     init(_ suite: CheckSuite, size: CGFloat = 13) {
@@ -127,8 +131,10 @@ struct SourceBadge: View {
         .padding(.leading, size * 0.25)
         .padding(.trailing, labelShown ? size * 0.45 : size * 0.25)
         .padding(.vertical, size * 0.15)
-        .background(Capsule().fill(Self.fill))
         .fixedSize()
+        .frame(maxWidth: fillsWidth ? .infinity : nil)
+        .background(Capsule().fill(Self.fill))
+        .fixedSize(horizontal: !fillsWidth, vertical: true)
         .help(source.help)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(source.name) \(source.label)")
