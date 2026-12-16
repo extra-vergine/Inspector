@@ -155,6 +155,21 @@ final class DesignCheckTests: XCTestCase {
             print("\(id): \(r.count(.error)) errors, \(r.count(.warning)) warnings in \(r.seconds) s")
         }
     }
+
+    func testSeveralFabsAtOnce() throws {
+        let input = BoardParserTests.input
+        let profiles = try FabProfiles.bundledIDs.map { try FabProfiles.load(id: $0) }
+        let both = DesignChecker.run(input: input, profiles: profiles)
+        XCTAssertEqual(both.profiles.map(\.id), profiles.map(\.id))
+        XCTAssertEqual(Set(both.findings.map(\.id)), Set(both.findings.indices), "ids are list positions")
+        let kicadOnly = DesignChecker.run(input: input, profiles: [])
+        XCTAssertEqual(both.findings.filter { $0.suite == .kicad }.count, kicadOnly.findings.count, "KiCad rules counted once")
+        for p in profiles {
+            let single = DesignChecker(input: input, profile: p).run()
+            let suite = CheckSuite.fab(id: p.id, name: p.name)
+            XCTAssertEqual(both.findings.filter { $0.suite == suite }.count, single.findings.filter { $0.suite == suite }.count)
+        }
+    }
 }
 
 final class KiCadDRCReportTests: XCTestCase {

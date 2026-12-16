@@ -93,8 +93,11 @@ public struct CheckReport: Sendable {
     public var findings: [Finding]
     /// Short descriptions of each rule source that was applied.
     public var applied: [String]
+    /// The first fab checked, if any.
     public var profile: FabProfile?
     public var seconds: Double
+    /// Every fab checked, in order.
+    public var profiles: [FabProfile] = []
 
     public func count(_ severity: FindingSeverity) -> Int { findings.filter { $0.severity == severity }.count }
 }
@@ -117,11 +120,34 @@ public struct DesignChecker {
         let start = Date()
         var run = Run(input: input, profile: profile)
         run.perform()
-        run.findings.sort {
+        Self.order(&run.findings)
+        return CheckReport(findings: run.findings, applied: run.applied, profile: profile, seconds: Date().timeIntervalSince(start),
+                           profiles: profile.map { [$0] } ?? [])
+    }
+
+    /// Sorts findings the way the report lists them and numbers them in that order.
+    static func order(_ findings: inout [Finding]) {
+        findings.sort {
             ($0.severity, $0.kind.title, $0.location.y, $0.location.x) < ($1.severity, $1.kind.title, $1.location.y, $1.location.x)
         }
-        for i in run.findings.indices { run.findings[i].id = i }
-        return CheckReport(findings: run.findings, applied: run.applied, profile: profile, seconds: Date().timeIntervalSince(start))
+        for i in findings.indices { findings[i].id = i }
+    }
+
+    /// Checks against several fabs at once: the KiCad rules once, then each fab's limits.
+    /// With no fab it checks the KiCad rules only.
+    public static func run(input: ReviewInput, profiles: [FabProfile]) -> CheckReport {
+        guard profiles.count > 1 else { return DesignChecker(input: input, profile: profiles.first).run() }
+        let start = Date()
+        var findings: [Finding] = []
+        var applied: [String] = []
+        for (i, p) in profiles.enumerated() {
+            let r = DesignChecker(input: input, profile: p).run()
+            findings += r.findings.filter { i == 0 || $0.suite != .kicad }
+            for a in r.applied where !applied.contains(a) { applied.append(a) }
+        }
+        order(&findings)
+        return CheckReport(findings: findings, applied: applied, profile: profiles.first,
+                           seconds: Date().timeIntervalSince(start), profiles: profiles)
     }
 }
 

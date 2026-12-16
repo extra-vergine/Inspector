@@ -68,8 +68,8 @@ enum SidePanel: String, CaseIterable {
     case findings = "Findings", details = "Details"
 }
 
-/// The findings source the Findings panel shows: KiCad's DRC, the KiCad rules, or one fab.
-/// Picking a fab also makes it the fab the board is checked against.
+/// A findings source the Findings panel can show: KiCad's DRC, the KiCad rules, or a fab.
+/// Each can be on or off; a fab that is on is also checked.
 enum FindingsSource: String, CaseIterable {
     case kicadDRC, kicadRules, jlcpcb, pcbway
 
@@ -234,28 +234,36 @@ final class BoardModel: ObservableObject {
 
     /// The fab profiles bundled with the app.
     let fabProfiles = FabProfiles.bundled()
-    /// The fab to check against, or `kicadOnly`. Remembered between launches.
-    @Published var fabProfileID: String = FindingsSource(rawValue: UserDefaults.standard.string(forKey: "findingsSource") ?? "")?.fabID
-        ?? UserDefaults.standard.string(forKey: "fabProfile") ?? "jlcpcb" {
-        didSet {
-            UserDefaults.standard.set(fabProfileID, forKey: "fabProfile")
-            if oldValue != fabProfileID { runChecks() }
-        }
-    }
-    static let kicadOnly = "kicad"
     @Published private(set) var report: CheckReport?
     @Published private(set) var isChecking = false
     private var checkGeneration = 0
     @Published var selectedFindingID: Int?
     @Published var findingFilter = FindingFilter()
-    /// The source the Findings panel shows. Remembered between launches.
-    @Published var findingsSource: FindingsSource = FindingsSource(rawValue: UserDefaults.standard.string(forKey: "findingsSource") ?? "") ?? .kicadRules {
+    /// The sources the Findings panel shows, any number of them. Remembered between launches.
+    @Published var shownSources: Set<FindingsSource> = BoardModel.savedSources {
         didSet {
-            UserDefaults.standard.set(findingsSource.rawValue, forKey: "findingsSource")
-            if let fab = findingsSource.fabID, fab != fabProfileID { fabProfileID = fab }
-            if let f = selectedFinding, !findingsSource.includes(f.suite) { selectedFindingID = nil }
+            UserDefaults.standard.set(shownSources.map(\.rawValue).sorted(), forKey: "shownSources")
+            if checkedFabIDs(oldValue) != checkedFabIDs(shownSources) { runChecks() }
+            if let f = selectedFinding, !isShown(f.suite) { selectedFindingID = nil }
         }
     }
+
+    private static var savedSources: Set<FindingsSource> {
+        guard let saved = UserDefaults.standard.stringArray(forKey: "shownSources") else {
+            return [.kicadDRC, .kicadRules, .jlcpcb]
+        }
+        return Set(saved.compactMap(FindingsSource.init(rawValue:)))
+    }
+
+    func toggle(_ source: FindingsSource) {
+        if shownSources.contains(source) { shownSources.remove(source) } else { shownSources.insert(source) }
+    }
+
+    private func checkedFabIDs(_ sources: Set<FindingsSource>) -> [String] {
+        FindingsSource.allCases.filter { sources.contains($0) }.compactMap(\.fabID)
+    }
+
+    func isShown(_ suite: CheckSuite) -> Bool { shownSources.contains { $0.includes(suite) } }
     @Published var sidePanel: SidePanel = .findings
     @Published var focusRequest: FocusRequest?
 
@@ -532,18 +540,21 @@ final class BoardModel: ObservableObject {
 
     // MARK: Design checks
 
-    var fabProfile: FabProfile? { fabProfiles.first { $0.id == fabProfileID } }
+    /// The fabs to check against: every fab whose source is on, in the panel's order.
+    var checkedProfiles: [FabProfile] {
+        checkedFabIDs(shownSources).compactMap { id in fabProfiles.first { $0.id == id } }
+    }
 
     /// Runs the deterministic checks in the background and publishes the report.
     func runChecks() {
         guard let input else { return }
-        let profile = fabProfile
+        let profiles = checkedProfiles
         if !isRunningDRC { testStart = Date() }
         checkGeneration += 1
         let generation = checkGeneration
         isChecking = true
         Task.detached(priority: .userInitiated) {
-            let report = DesignChecker(input: input, profile: profile).run()
+            let report = DesignChecker.run(input: input, profiles: profiles)
             await MainActor.run {
                 guard generation == self.checkGeneration else { return }
                 self.report = report
@@ -554,21 +565,24 @@ final class BoardModel: ObservableObject {
         }
     }
 
-    /// The findings of the chosen source, before the severity filter.
+    /// The findings of the sources that are on, before the severity filter.
     var sourceFindings: [Finding] {
-        allFindings.filter { findingsSource.includes($0.suite) }
+        allFindings.filter { isShown($0.suite) }
     }
 
-    /// The findings shown in the list: the chosen source only, grouped by kind of check.
+    /// The findings shown in the list: the sources that are on, in the panel's order,
+    /// each grouped by kind of check.
     var findingGroups: [FindingGroup] {
         guard let report else { return [] }
         let shown = sourceFindings.filter { findingFilter.includes($0) }
         var suites: [CheckSuite] = []
-        switch findingsSource {
-        case .kicadRules: suites = [.kicad]
-        case .kicadDRC: if drcFindings != nil { suites = [.kicadDRC] }
-        case .jlcpcb, .pcbway:
-            if let p = report.profile, p.id == findingsSource.fabID { suites = [.fab(id: p.id, name: p.name)] }
+        for source in FindingsSource.allCases where shownSources.contains(source) {
+            switch source {
+            case .kicadRules: suites.append(.kicad)
+            case .kicadDRC: if drcFindings != nil { suites.append(.kicadDRC) }
+            case .jlcpcb, .pcbway:
+                if let p = report.profiles.first(where: { $0.id == source.fabID }) { suites.append(.fab(id: p.id, name: p.name)) }
+            }
         }
         return suites.map { suite in
             let mine = shown.filter { $0.suite == suite }

@@ -58,7 +58,11 @@ struct FindingsPanel: View {
                 .padding(.horizontal, 10)
                 .padding(.bottom, 8)
             Divider()
-            if model.report == nil {
+            if model.input == nil {
+                Text("Open a board to check it.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if model.report == nil {
                 VStack(spacing: 8) {
                     ProgressView()
                     Text("Checking the board…").foregroundStyle(.secondary)
@@ -81,12 +85,12 @@ struct FindingsPanel: View {
                 .padding(.top, 10)
             if model.report != nil {
                 let found = model.sourceFindings
-                HStack(spacing: 14) {
-                    total(found.count)
-                    count(found.filter { $0.severity == .error }.count, .error)
-                    count(found.filter { $0.severity == .warning }.count, .warning)
-                    Spacer()
-                    if model.isChecking || model.isRunningDRC { ProgressView().controlSize(.small) }
+                // Spread evenly over the panel's width.
+                HStack(spacing: 0) {
+                    total(found.count).frame(maxWidth: .infinity)
+                    count(found.filter { $0.severity == .error }.count, .error).frame(maxWidth: .infinity)
+                    count(found.filter { $0.severity == .warning }.count, .warning).frame(maxWidth: .infinity)
+                    violations(found.filter { $0.kind == .drcViolation }.count).frame(maxWidth: .infinity)
                 }
                 HStack(spacing: 6) {
                     filterToggle("Errors", $model.findingFilter.errors)
@@ -111,7 +115,10 @@ struct FindingsPanel: View {
                 .help("Saves every finding, grouped by check, with the board name, the date and the counts, as a PDF")
             }
             VStack(alignment: .leading, spacing: 2) {
-                stamp(model.isChecking || model.isRunningDRC ? "Running…" : model.lastTestRun.map { "Last run " + Self.when($0) })
+                HStack(spacing: 6) {
+                    stamp(model.isChecking || model.isRunningDRC ? "Running…" : model.lastTestRun.map { "Last run " + Self.when($0) })
+                    if model.isChecking || model.isRunningDRC { ProgressView().controlSize(.mini) }
+                }
                 if let seconds = model.lastTestDuration ?? model.report?.seconds {
                     stamp(String(format: "%.1f seconds", seconds))
                 }
@@ -119,42 +126,38 @@ struct FindingsPanel: View {
                     stamp("Report last saved " + Self.when(saved))
                 }
             }
-            if model.findingsSource == .kicadDRC, let status = model.drcStatus {
+            if model.shownSources.contains(.kicadDRC), let status = model.drcStatus {
                 Text(status).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    /// Four radio buttons, one per source, each followed by its badge.
+    /// The four sources as on/off badges: KiCad DRC, KiCad rules, JLCPCB, PCBWay.
     private var sourcePicker: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { sourceButtons }
+            HStack(spacing: 4) {
+                ForEach(FindingsSource.allCases, id: \.self) { sourceButton($0).frame(maxWidth: .infinity) }
+            }
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 10) { sourceButton(.kicadDRC); sourceButton(.kicadRules) }
-                HStack(spacing: 10) { sourceButton(.jlcpcb); sourceButton(.pcbway) }
+                HStack(spacing: 8) { sourceButton(.kicadDRC); sourceButton(.kicadRules) }
+                HStack(spacing: 8) { sourceButton(.jlcpcb); sourceButton(.pcbway) }
             }
         }
     }
 
-    @ViewBuilder private var sourceButtons: some View {
-        ForEach(FindingsSource.allCases, id: \.self) { sourceButton($0) }
-    }
-
+    /// A badge that turns its source on or off. Off, it is faded and gray.
     private func sourceButton(_ source: FindingsSource) -> some View {
-        let on = model.findingsSource == source
+        let on = model.shownSources.contains(source)
         return Button {
-            model.findingsSource = source
+            model.toggle(source)
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: on ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(on ? Color.accentColor : Color.secondary)
-                    .font(.system(size: 14))
-                SourceBadge(source.badge, size: 15)
-            }
-            .contentShape(Rectangle())
+            SourceBadge(source.badge, size: 17)
+                .saturation(on ? 1 : 0)
+                .opacity(on ? 1 : 0.4)
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .help("Show the findings of " + source.badge.help)
+        .help((on ? "Hide" : "Show") + " the findings of " + source.badge.help + (source.fabID != nil && !on ? ", and check the board against it" : ""))
         .accessibilityAddTraits(on ? .isSelected : [])
     }
 
@@ -195,6 +198,20 @@ struct FindingsPanel: View {
         }
         .foregroundStyle(n == 0 ? Color.secondary : s.color)
         .help("\(n) \(s.title.lowercased())\(n == 1 ? "" : "s")")
+    }
+
+    static let violationColor = Color(red: 0.68, green: 0.4, blue: 0.95)
+
+    /// The number of KiCad DRC violations, with a purple "no" sign.
+    private func violations(_ n: Int) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "nosign")
+                .font(.system(size: Self.symbolSize, weight: .semibold))
+            Text("\(n)")
+                .font(.system(size: Self.numberSize).monospacedDigit())
+        }
+        .foregroundStyle(n == 0 ? Color.secondary : Self.violationColor)
+        .help("\(n) KiCad DRC violation\(n == 1 ? "" : "s")")
     }
 
     /// An on/off button that shows or hides one severity in the list.
@@ -269,7 +286,7 @@ struct FindingsPanel: View {
                         .foregroundStyle(.secondary)
                         .padding(.top, 6)
                     ForEach(r.applied, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
-                    ForEach(r.profile?.notes ?? [], id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
+                    ForEach(r.profiles.flatMap(\.notes), id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
                 }
             }
         }
@@ -277,7 +294,8 @@ struct FindingsPanel: View {
     }
 
     private var emptyText: String {
-        if model.findingsSource == .kicadDRC {
+        if model.shownSources.isEmpty { return "Turn on a source above to see its findings." }
+        if model.shownSources == [.kicadDRC] {
             return model.isRunningDRC ? "KiCad DRC is running…" : (model.drcStatus ?? "KiCad DRC has not run for this board.")
         }
         return "Checking the board…"
@@ -287,8 +305,8 @@ struct FindingsPanel: View {
         switch suite {
         case .kicad:
             return Text("KiCad rules: board setup, net classes, custom rules")
-        case .fab(_, let name):
-            let checked = model.report?.profile?.checked ?? ""
+        case .fab(let id, let name):
+            let checked = model.report?.profiles.first { $0.id == id }?.checked ?? ""
             return Text("\(name) limits, checked \(checked)")
         case .kicadDRC:
             return Text("KiCad's own DRC (kicad-cli), as a cross-check")
