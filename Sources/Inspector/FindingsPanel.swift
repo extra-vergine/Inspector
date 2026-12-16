@@ -85,13 +85,12 @@ struct FindingsPanel: View {
                 .padding(.top, 10)
             if model.report != nil {
                 let found = model.sourceFindings
-                HStack(spacing: 14) {
-                    total(found.count)
-                    count(found.filter { $0.severity == .error }.count, .error)
-                    count(found.filter { $0.severity == .warning }.count, .warning)
-                    violations(found.filter { $0.kind == .drcViolation }.count)
-                    Spacer()
-                    if model.isChecking || model.isRunningDRC { ProgressView().controlSize(.small) }
+                // Spread evenly over the panel's width.
+                HStack(spacing: 0) {
+                    total(found.count).frame(maxWidth: .infinity)
+                    count(found.filter { $0.severity == .error }.count, .error).frame(maxWidth: .infinity)
+                    count(found.filter { $0.severity == .warning }.count, .warning).frame(maxWidth: .infinity)
+                    violations(found.filter { $0.kind == .drcViolation }.count).frame(maxWidth: .infinity)
                 }
                 HStack(spacing: 6) {
                     filterToggle("Errors", $model.findingFilter.errors)
@@ -116,7 +115,10 @@ struct FindingsPanel: View {
                 .help("Saves every finding, grouped by check, with the board name, the date and the counts, as a PDF")
             }
             VStack(alignment: .leading, spacing: 2) {
-                stamp(model.isChecking || model.isRunningDRC ? "Running…" : model.lastTestRun.map { "Last run " + Self.when($0) })
+                HStack(spacing: 6) {
+                    stamp(model.isChecking || model.isRunningDRC ? "Running…" : model.lastTestRun.map { "Last run " + Self.when($0) })
+                    if model.isChecking || model.isRunningDRC { ProgressView().controlSize(.mini) }
+                }
                 if let seconds = model.lastTestDuration ?? model.report?.seconds {
                     stamp(String(format: "%.1f seconds", seconds))
                 }
@@ -133,7 +135,9 @@ struct FindingsPanel: View {
     /// The four sources as on/off badges: KiCad DRC, KiCad rules, JLCPCB, PCBWay.
     private var sourcePicker: some View {
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { ForEach(FindingsSource.allCases, id: \.self) { sourceButton($0) } }
+            HStack(spacing: 4) {
+                ForEach(FindingsSource.allCases, id: \.self) { sourceButton($0).frame(maxWidth: .infinity) }
+            }
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) { sourceButton(.kicadDRC); sourceButton(.kicadRules) }
                 HStack(spacing: 8) { sourceButton(.jlcpcb); sourceButton(.pcbway) }
