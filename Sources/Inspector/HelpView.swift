@@ -294,6 +294,7 @@ extension HelpTopic {
             "Mark missing 3D models puts red marks on parts whose 3D model was not found or could not be converted.",
             "Background: switch off for a transparent background, or click the swatch for another color.",
         ]),
+        .text("If a board was made on another Mac and its 3D model paths point to that Mac's user folder, Inspector looks for the same path in your user folder, and then for a .wrl file with the same name in the board's folder (for example a shapes3D folder in the project)."),
         .text("Settings › 3D Input chooses what each trackpad gesture and mouse button does."),
     ])
 
