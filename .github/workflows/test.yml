@@ -13,6 +13,9 @@ jobs:
     # The KiCadKit library is plain Foundation, so its tests run on cheap Linux runners.
     runs-on: ubuntu-latest
     container: swift:6.0
+    defaults:
+      run:
+        working-directory: KiCadKit
     steps:
       - uses: actions/checkout@v4
       - name: Build

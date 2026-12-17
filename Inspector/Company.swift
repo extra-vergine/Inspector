@@ -3,13 +3,13 @@ import AppKit
 
 /// The company that makes Inspector: Capricorn Labs. Its name, the copyright line and the
 /// logo (the Capricorn mark), used in the About window, Help and the PDF report.
-/// The copyright in Finder's Get Info comes from Info.plist (`scripts/mac.sh`), with the same wording.
+/// The copyright in Finder's Get Info comes from Info.plist (`INFOPLIST_KEY_NSHumanReadableCopyright` in Inspector.xcodeproj), with the same wording.
 enum Company {
     static let name = "Capricorn Labs"
     static let tagline = "Designed in Switzerland by René Nessler"
 
     /// "© 2026 Capricorn Labs. All rights reserved.": Info.plist's copyright (the year of the
-    /// build), or this year's when running without an Info.plist (`swift run`).
+    /// build), or this year's when the Info.plist has none.
     static var copyright: String {
         if let text = Bundle.main.infoDictionary?["NSHumanReadableCopyright"] as? String, text.contains(name) {
             return text

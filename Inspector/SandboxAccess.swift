@@ -1,11 +1,11 @@
 import AppKit
 import KiCadKit
 
-/// Finds the files that ship with the app (placeholder picture, badge logos).
+/// Finds the files that ship with the app (placeholder picture, badge logos, About artwork).
 ///
-/// In the built app (`scripts/mac.sh`) they sit in `Contents/Resources/Inspector`, which is
-/// where macOS code signing and the App Store want them. With `swift run` they come from
-/// SwiftPM's own resource bundle.
+/// Xcode copies the files from `Inspector/Resources` (subfolders included) straight into
+/// `Contents/Resources`. An older layout kept them in `Contents/Resources/Inspector/<subfolder>`,
+/// which is still looked at first.
 enum AppResources {
     static func url(forResource name: String, withExtension ext: String, subdirectory: String? = nil) -> URL? {
         if let base = Bundle.main.resourceURL?.appendingPathComponent("Inspector", isDirectory: true) {
@@ -13,8 +13,8 @@ enum AppResources {
             let url = dir.appendingPathComponent(name).appendingPathExtension(ext)
             if FileManager.default.fileExists(atPath: url.path) { return url }
         }
-        return Bundle.module.url(forResource: name, withExtension: ext, subdirectory: subdirectory)
-            ?? Bundle.module.url(forResource: name, withExtension: ext)
+        return Bundle.main.url(forResource: name, withExtension: ext, subdirectory: subdirectory)
+            ?? Bundle.main.url(forResource: name, withExtension: ext)
     }
 }
 
@@ -26,8 +26,7 @@ enum AppResources {
 /// the app asks once for that folder, and keeps a security-scoped bookmark of it (and of
 /// each recent board), so the access survives a relaunch.
 ///
-/// Outside the sandbox (`swift run`, or `scripts/mac.sh install` without `--sandbox`)
-/// all of this does nothing.
+/// Outside the sandbox (a build signed without `Support/Inspector.entitlements`) all of this does nothing.
 enum SandboxAccess {
     static let isSandboxed = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
 
