@@ -3,7 +3,8 @@ import AppKit
 import CoreText
 
 /// Inspector's own About window (Inspector › About Inspector), the same as in René's Vector app, replacing the standard About panel:
-/// René's artwork, "Inspector" set in the Space Age display font, the version, and the copyright.
+/// René's artwork, "Inspector" set in the Space Age display font, the version, the Capricorn Labs
+/// logo and the copyright.
 @MainActor
 enum AboutWindow {
     private static var window: NSWindow?
@@ -74,9 +75,13 @@ private struct AboutView: View {
                 Text(version)
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                Text("© René Nessler")
-                    .font(.callout)
-                    .padding(.top, 4)
+                CompanyLockup(markHeight: 40)
+                    .padding(.top, 18)
+                Text(Company.copyright)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 12)
                     .padding(.bottom, 20)
             }
             .frame(maxWidth: .infinity)
