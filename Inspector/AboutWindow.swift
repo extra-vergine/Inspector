@@ -11,6 +11,7 @@ enum AboutWindow {
 
     static func show() {
         if let window {
+            centerOnScreen(window)
             window.makeKeyAndOrderFront(nil)
             NSApp.activate(ignoringOtherApps: true)
             return
@@ -24,10 +25,25 @@ enum AboutWindow {
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.fullScreenAuxiliary, .moveToActiveSpace]
         window.title = "About Inspector"
-        window.center()
+        window.setContentSize(host.view.fittingSize)
+        centerOnScreen(window)
         self.window = window
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Puts the About box exactly in the middle of the screen the user is working on (the one with the
+    /// Inspector window, otherwise the main screen), every time it opens. `NSWindow.center()` puts a window
+    /// a little above the middle, and only the first time.
+    private static func centerOnScreen(_ window: NSWindow) {
+        guard let screen = NSApp.keyWindow?.screen ?? NSApp.mainWindow?.screen ?? NSScreen.main ?? window.screen else {
+            window.center()
+            return
+        }
+        let area = screen.visibleFrame
+        let size = window.frame.size
+        window.setFrameOrigin(NSPoint(x: (area.midX - size.width / 2).rounded(),
+                                      y: (area.midY - size.height / 2).rounded()))
     }
 }
 
