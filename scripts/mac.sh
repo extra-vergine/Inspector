@@ -149,7 +149,7 @@ build)
     build debug
     ;;
 test)
-    echo "Testing $APP…"
+    echo "Testing ${APP}…"
     sb "$LOG_DIR/test.log" test
     grep -E "Executed [0-9]+ tests?|Test run with" "$LOG_DIR/test.log" | tail -2 || true
     echo "TESTS PASSED"
