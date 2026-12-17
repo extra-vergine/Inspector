@@ -2,8 +2,8 @@
 # (without its Bézier curves), the PCB tracks and gold vias of the earlier PCB Review icon,
 # and the letters IN in the Space Age font in the center.
 # Usage: python3 Icon/make-icon.py <output folder> [font .ttf] [text]  (default: the bundled Space Age, "In")
-#   writes foreground.png (for Icon/AppIcon.icon), full.png (square artwork) and
-#   AppIcon.png (legacy macOS tile, for Sources/Inspector/Resources/AppIcon.png).
+#   writes foreground.png (for Inspector/AppIcon.icon), full.png (square artwork) and
+#   AppIcon.png (legacy macOS tile, for Inspector/Resources/AppIcon.png).
 import sys, os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 

@@ -62,7 +62,7 @@ struct BoardWindow: View {
                         incoming = nil
                     }
                 } else if !BoardTabs.launchArgumentUsed {
-                    // `swift run Inspector path/to/board.kicad_pcb` opens that board in the first window.
+                    // A board path on the command line (`Inspector.app/Contents/MacOS/Inspector board.kicad_pcb`) opens in the first window.
                     BoardTabs.launchArgumentUsed = true
                     let args = CommandLine.arguments.dropFirst().filter { $0.hasSuffix(".kicad_pcb") }
                     if let path = args.first { model.open(URL(fileURLWithPath: path)) }
@@ -441,17 +441,10 @@ struct ViewCommands: Commands {
     }
 }
 
-/// Makes the app behave like a normal app (Dock icon, key window) when started
-/// from `swift run`, which launches a bare executable rather than an .app bundle.
+/// Sets the appearance and the board tab keys at launch, and quits with the last window.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppSettings.applyAppearance()
-        // Started with `swift run` there is no app bundle, so give the Dock an icon. The
-        // installed app uses its own icon, which macOS draws in the current style.
-        if Bundle.main.bundleIdentifier == nil,
-           let url = Bundle.module.url(forResource: "AppIcon", withExtension: "png"), let icon = NSImage(contentsOf: url) {
-            NSApp.applicationIconImage = icon
-        }
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         BoardTabs.installTabKeys()

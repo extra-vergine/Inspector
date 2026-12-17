@@ -19,7 +19,7 @@
     <true/>
     <!-- Read-only: KiCad's own settings (3D model path variables) and its user 3D model
          folder, so the 3D view finds the same models as KiCad. App Review asks for a
-         reason for this; see AppStore/README.md. -->
+         reason for this; see docs/RELEASE.md. -->
     <key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
     <array>
         <string>/Library/Preferences/kicad/</string>
