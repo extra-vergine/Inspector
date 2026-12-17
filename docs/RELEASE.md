@@ -1,7 +1,15 @@
 # Releasing Inspector
 
-Inspector is meant for the Mac App Store. A notarized Developer ID build is made alongside it for direct downloads.
-Everything runs on the Mac (no GitHub Actions).
+Inspector comes in two editions, built from the same code by Xcode configurations:
+
+| Configuration | Edition | Sandbox | KiCad DRC |
+|---|---|---|---|
+| **Release** | Mac App Store (`scripts/mac.sh release`, Product ▸ Archive) | on (`Support/Inspector.entitlements`) | reads a saved DRC JSON report |
+| **Direct** | notarized direct download, and what `scripts/mac.sh install` puts in /Applications | off | runs kicad-cli |
+| **Debug** | ⌘R in Xcode, `scripts/mac.sh run` | off | runs kicad-cli |
+
+The app checks at run time whether it is sandboxed (`SandboxAccess.isSandboxed`). To try the App Store edition
+locally: `scripts/mac.sh install --app-store`. Everything runs on the Mac (no GitHub Actions).
 
 ## One-time setup
 
@@ -15,11 +23,11 @@ Everything runs on the Mac (no GitHub Actions).
 
 1. Set the version under the Inspector target ▸ General ▸ Identity (`MARKETING_VERSION`, e.g. 1.0.1) and raise the
    build number (`CURRENT_PROJECT_VERSION`). Update the built-in help (`Inspector/HelpView.swift`) for new features.
-2. Product ▸ Archive (Release: Apple silicon and Intel, hardened runtime on).
-3. In the Organizer: Distribute App ▸ **Direct Distribution**. Xcode signs with Developer ID, notarizes and staples.
-   Export the app and zip it (`ditto -c -k --keepParent Inspector.app Inspector-1.0.zip`).
-4. For the Mac App Store, distribute the same archive again with **App Store Connect**, then submit the build for
-   review in App Store Connect.
+2. App Store: Product ▸ Archive (Release: sandboxed, Apple silicon and Intel), then in the Organizer distribute
+   with **App Store Connect** and submit the build for review in App Store Connect.
+3. Direct download (no sandbox): build the **Direct** configuration with the commands below (or Product ▸ Scheme ▸
+   Edit Scheme ▸ Archive ▸ Build Configuration: Direct, then Product ▸ Archive and Distribute App ▸
+   **Direct Distribution**, and set it back to Release afterwards).
 
 Shortcut for the App Store upload from Terminal: `scripts/mac.sh release` archives, saves
 `Inspector-<version>-(<build>)-<commit>.zip` in `Builds/` next to the repo, and uploads the build to App Store Connect
@@ -29,10 +37,10 @@ To check a Developer ID build: `spctl -a -vv Inspector.app` should say "accepted
 
 ### Developer ID build from the command line
 
-Instead of steps 2 and 3:
+The Direct edition, signed with Developer ID and notarized:
 
 ```sh
-xcodebuild -project Inspector.xcodeproj -scheme Inspector -configuration Release -archivePath build/Inspector.xcarchive archive \
+xcodebuild -project Inspector.xcodeproj -scheme Inspector -configuration Direct -archivePath build/Inspector.xcarchive archive \
   CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Developer ID Application" DEVELOPMENT_TEAM=3F2HR8NXJ7 \
   OTHER_CODE_SIGN_FLAGS=--timestamp
 ditto -c -k --keepParent build/Inspector.xcarchive/Products/Applications/Inspector.app build/Inspector-upload.zip
@@ -41,13 +49,11 @@ xcrun stapler staple build/Inspector.xcarchive/Products/Applications/Inspector.a
 ```
 
 On the office network the `--wait` can drop: then run `xcrun notarytool wait <id> --keychain-profile inspector`
-before stapling. Zip the stapled app again to share it. No provisioning profile is needed: the entitlements are
-sandbox-only, plus network client and a read-only home exception.
+before stapling. Zip the stapled app again to share it. No provisioning profile is needed (the Direct edition has no entitlements).
 
-## What the sandbox changes in the app
+## What the sandbox changes in the app (Release / App Store edition)
 
-Inspector runs in the App Sandbox in Debug and Release (entitlements: `Support/Inspector.entitlements`,
-`CODE_SIGN_ENTITLEMENTS`). The sandboxed app does not run kicad-cli; for the KiCad DRC badge it reads a report
+The sandboxed app does not run kicad-cli; for the KiCad DRC badge it reads a report
 saved from KiCad (Design Rules Checker › Save… as JSON, next to the board, e.g. DRC.json), or one dropped onto the
 window / Checks › Import KiCad DRC Report….
 

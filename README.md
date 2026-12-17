@@ -69,7 +69,7 @@ From Terminal, in the repo folder, the same commands as in every Capricorn Labs 
 | `scripts/mac.sh build` | Debug build, prints the warning count |
 | `scripts/mac.sh test` | unit tests |
 | `scripts/mac.sh run` | Debug build, then opens the app |
-| `scripts/mac.sh install` | Release build, copied to `/Applications` |
+| `scripts/mac.sh install` | Direct (no sandbox) build, copied to `/Applications` (`install --app-store`: the sandboxed App Store build) |
 | `scripts/mac.sh release` | signed archive, zip into `Builds/` next to the repo, upload to App Store Connect |
 | `scripts/mac.sh doctor` | checks the folder layout |
 

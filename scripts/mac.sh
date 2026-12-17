@@ -6,6 +6,7 @@
 #   scripts/mac.sh test       unit tests (Xcode test scheme and local Swift packages)
 #   scripts/mac.sh run        Debug build, then opens the app
 #   scripts/mac.sh install    Release build, copied to /Applications
+#                             (INSTALL_CONFIG below; install --app-store: the Release configuration)
 #   scripts/mac.sh release    signed archive, zip into Builds/, upload to App Store Connect
 #                             (release --no-upload: archive and zip only)
 #   scripts/mac.sh doctor     checks the folder layout (iCloud, Git database, Builds folder)
@@ -21,6 +22,8 @@ ARCHIVE_DESTINATION="generic/platform=macOS"  # iPhone apps: "generic/platform=i
 TEST_SCHEME=""                            # Xcode scheme with a test action; empty = none
 PACKAGES=(KiCadKit)                       # local Swift packages with tests, e.g. (mac/RoomyKit)
 BUILDS_DIR=""                             # empty = "Builds" next to the repo folder
+INSTALL_CONFIG="Direct"                   # configuration that install builds; usually Release.
+                                          # Inspector: Direct = no sandbox (runs kicad-cli)
 # -----------------------------------------------------------------------------------------
 
 set -euo pipefail
@@ -85,10 +88,12 @@ run)
     open "$(app_path Debug)"
     ;;
 install)
-    build Release
+    config="${INSTALL_CONFIG:-Release}"
+    if [ "${2:-}" = "--app-store" ]; then config=Release; fi
+    build "$config"
     if pgrep -xq "$APP"; then echo "Quit $APP first, then run install again."; exit 1; fi
     rm -rf "/Applications/$APP.app"
-    ditto "$(app_path Release)" "/Applications/$APP.app"
+    ditto "$(app_path "$config")" "/Applications/$APP.app"
     echo "Installed /Applications/$APP.app"
     ;;
 release)
@@ -149,7 +154,7 @@ doctor)
     if [ "$ok" -eq 1 ]; then echo "Layout OK"; else echo "Layout needs attention"; exit 1; fi
     ;;
 *)
-    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
     ;;
 esac

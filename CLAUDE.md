@@ -36,7 +36,10 @@ Verbatim, Saltglass, FOREX hub). Only the app name and paths differ.
   `SOURCES.md` notes are kept out of the target in the project's exceptions.
 - `KiCadKit/`: local Swift package (reader, checks, `kicad-inspect`, tests). Foundation only, so it also builds
   and tests on Linux; `scripts/mac.sh test` runs its tests.
-- `Support/`: Info.plist additions and `Inspector.entitlements` (App Sandbox, Debug and Release).
+- `Support/`: Info.plist additions and `Inspector.entitlements` (App Sandbox, Release configuration only).
+- Two editions, both kept: **Release** = Mac App Store, sandboxed (reads a saved KiCad DRC JSON). **Direct** = the
+  notarized direct-download build without sandbox (runs kicad-cli); `scripts/mac.sh install` builds Direct
+  (`INSTALL_CONFIG`). Debug is unsandboxed too. See `docs/RELEASE.md`.
 
 - App text is US English (Center, Color, Gray).
 - Update the built-in help (`Inspector/HelpView.swift`) whenever a feature changes.
