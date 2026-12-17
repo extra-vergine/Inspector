@@ -303,7 +303,7 @@ public enum ModelLibrary {
     /// the project) is used. `nearby` returns those, from `projectModels(in:)`; pass a
     /// cached one to look through the folder once per board instead of once per model.
     public static func resolve(_ path: String, boardFolder: URL, roots: [String] = defaultRoots,
-                               variables: [String: String]? = nil, nearby: (() -> [String: URL])? = nil) -> URL? {
+                               variables: [String: String]? = nil, nearby: () -> [String: URL]? = { nil }) -> URL? {
         var candidates: [String] = []
         let trimmed = path.trimmingCharacters(in: .whitespaces)
         if let r = trimmed.range(of: #"\$\{KICAD\d*_3DMODEL_DIR\}"#, options: .regularExpression), r.lowerBound == trimmed.startIndex {
@@ -325,7 +325,7 @@ public enum ModelLibrary {
         }
         // A named file that exists (a STEP without a .wrl) is left to kicad-cli.
         guard !candidates.contains(where: { fm.fileExists(atPath: $0) }) else { return nil }
-        let models = nearby?() ?? projectModels(in: boardFolder)
+        let models = nearby() ?? projectModels(in: boardFolder)
         return models[ModelConversion.key(for: trimmed)]
     }
 
