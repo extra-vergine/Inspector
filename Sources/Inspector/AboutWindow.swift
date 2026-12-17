@@ -3,7 +3,7 @@ import AppKit
 import CoreText
 
 /// Inspector's own About window (Inspector › About Inspector), the same as in René's Vector app, replacing the standard About panel:
-/// René's artwork, "Inspector" set in the Space Age display font, the version, the Capricorn Labs
+/// René's artwork with the magnifying-glass emblem, "Inspector" set in the Space Age display font, the version, the Capricorn Labs
 /// logo and the copyright.
 @MainActor
 enum AboutWindow {
@@ -64,6 +64,19 @@ private struct AboutView: View {
             }
             .frame(width: width, height: width * AboutArtwork.aspect)
             .clipped()
+            // Inspector's emblem, sitting on the lower edge of the artwork (as in Convertor).
+            .overlay(alignment: .bottom) {
+                Image(systemName: "rectangle.and.text.magnifyingglass")
+                    .font(.system(size: 30, weight: .medium))
+                    .symbolRenderingMode(.hierarchical)
+                    .foregroundStyle(.white)
+                    .frame(width: 64, height: 64)
+                    .background(Circle().fill(.black.opacity(0.55)))
+                    .overlay(Circle().strokeBorder(.white.opacity(0.85), lineWidth: 2))
+                    .shadow(color: .black.opacity(0.35), radius: 6, y: 2)
+                    .offset(y: 32)
+            }
+            .zIndex(1)
 
             VStack(spacing: 6) {
                 Text("Inspector")
@@ -71,7 +84,7 @@ private struct AboutView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .tracking(SpaceAgeFont.isAvailable ? 0 : 6)
-                    .padding(.top, 18)
+                    .padding(.top, 44)
                 Text(version)
                     .font(.callout)
                     .foregroundStyle(.secondary)
