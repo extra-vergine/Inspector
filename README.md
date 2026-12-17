@@ -60,12 +60,27 @@ Click a finding to zoom to it. Checks › Previous / Next Finding (⌘↑ / ⌘�
 swift run kicad-inspect board.kicad_pcb --check jlcpcb   # or pcbway, or kicad
 ```
 
+## Building on the Mac
+
+From Terminal, in the repo folder, the same commands as in every Capricorn Labs app:
+
+| Command | What it does |
+|---|---|
+| `scripts/mac.sh build` | Debug build, prints the warning count |
+| `scripts/mac.sh test` | unit tests |
+| `scripts/mac.sh run` | Debug build, then opens the app |
+| `scripts/mac.sh install` | Release build, copied to `/Applications` (`install --sandbox`: with the App Store sandbox on) |
+| `scripts/mac.sh release` | universal build, signed, notarized, zip into `Builds/` next to the repo |
+| `scripts/mac.sh doctor` | checks the folder layout |
+
+Build output goes to `~/Library/Developer/Xcode/DerivedData/Inspector-mac`, never into iCloud. How the repo is set up
+on the Mac (iCloud project folder, Git database in `~/.inspector.git`, GitHub Desktop) is in `CLAUDE.md`;
+releasing is in `docs/RELEASE.md`.
+
 ## Install the app
 
-On the Mac, in Terminal, in the project folder:
-
 ```
-./make-app.sh
+scripts/mac.sh install
 ```
 
-This builds a release version, makes `Inspector.app` with its icon and copies it to `/Applications`. Start it from Launchpad or the Applications folder, and keep it in the Dock (right-click its icon › Options › Keep in Dock). Run the script again after downloading a new version.
+This builds a release version, makes `Inspector.app` with its icon and copies it to `/Applications`. Start it from Launchpad or the Applications folder, and keep it in the Dock (right-click its icon › Options › Keep in Dock). Run it again after pulling a new version in GitHub Desktop.
