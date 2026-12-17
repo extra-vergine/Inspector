@@ -1,5 +1,8 @@
 name: Tests
 
+# KiCadKit tests on Linux only. The app itself is built and tested on the Mac with scripts/mac.sh
+# (see CLAUDE.md): no GitHub Actions for app builds or releases.
+
 on:
   push:
     branches: [main]
@@ -22,26 +25,3 @@ jobs:
         run: |
           swift run kicad-inspect Tests/KiCadKitTests/Fixtures/THRH_Node.kicad_pcb --check jlcpcb
           swift run kicad-inspect Tests/KiCadKitTests/Fixtures/THRH_Node.kicad_pcb --check pcbway
-
-  macos-app:
-    # Compile-only check of the SwiftUI app. macOS minutes cost more, so this
-    # job only builds; the tests run on Linux above.
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build app
-        run: swift build --product Inspector
-      - name: Make the app bundle
-        run: ./make-app.sh --no-install && ls -R ".build/app/Inspector.app/Contents/Resources"
-      - name: Check the bundle can be signed with the sandbox entitlements
-        run: |
-          APP=".build/app/Inspector.app"
-          # Code signing refuses anything next to Contents.
-          test "$(ls "$APP")" = "Contents"
-          test -f "$APP/Contents/Resources/KiCadKit/Profiles/jlcpcb.json"
-          test -f "$APP/Contents/Resources/Inspector/Placeholder.jpg"
-          test -f "$APP/Contents/Resources/Inspector/About/AboutArtwork.jpg"
-          test -f "$APP/Contents/Resources/Inspector/Fonts/SpaceAge.ttf"
-          codesign --force --sign - --entitlements AppStore/Inspector.entitlements "$APP"
-          codesign --verify --strict --verbose=2 "$APP"
-          codesign -d --entitlements - "$APP"

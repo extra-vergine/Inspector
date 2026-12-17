@@ -7,7 +7,7 @@ import Glibc
 
 /// Finds the files that ship with KiCadKit (the fab profiles).
 ///
-/// In the built app (`make-app.sh`) they sit in `Contents/Resources/KiCadKit`, which is
+/// In the built app (`scripts/mac.sh`) they sit in `Contents/Resources/KiCadKit`, which is
 /// where macOS code signing and the App Store want them. With `swift run` and `swift test`
 /// they come from SwiftPM's own resource bundle.
 public enum KiCadKitResources {

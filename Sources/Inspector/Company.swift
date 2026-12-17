@@ -3,7 +3,7 @@ import AppKit
 
 /// The company that makes Inspector: Capricorn Labs. Its name, the copyright line and the
 /// logo (the Capricorn mark), used in the About window, Help and the PDF report.
-/// The copyright in Finder's Get Info comes from Info.plist (`make-app.sh`), with the same wording.
+/// The copyright in Finder's Get Info comes from Info.plist (`scripts/mac.sh`), with the same wording.
 enum Company {
     static let name = "Capricorn Labs"
     static let tagline = "Designed in Switzerland by René Nessler"

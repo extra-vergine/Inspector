@@ -3,7 +3,7 @@ import KiCadKit
 
 /// Finds the files that ship with the app (placeholder picture, badge logos).
 ///
-/// In the built app (`make-app.sh`) they sit in `Contents/Resources/Inspector`, which is
+/// In the built app (`scripts/mac.sh`) they sit in `Contents/Resources/Inspector`, which is
 /// where macOS code signing and the App Store want them. With `swift run` they come from
 /// SwiftPM's own resource bundle.
 enum AppResources {
@@ -26,7 +26,7 @@ enum AppResources {
 /// the app asks once for that folder, and keeps a security-scoped bookmark of it (and of
 /// each recent board), so the access survives a relaunch.
 ///
-/// Outside the sandbox (`swift run`, or `make-app.sh` without `--sandbox`/`--app-store`)
+/// Outside the sandbox (`swift run`, or `scripts/mac.sh install` without `--sandbox`)
 /// all of this does nothing.
 enum SandboxAccess {
     static let isSandboxed = ProcessInfo.processInfo.environment["APP_SANDBOX_CONTAINER_ID"] != nil
