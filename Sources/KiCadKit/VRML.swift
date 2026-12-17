@@ -295,8 +295,15 @@ public enum ModelLibrary {
     /// library variables, the user's own path variables or environment variables, or be
     /// absolute or relative to the board. A `.wrl` next to a `.step` is used, as KiCad's
     /// libraries ship both. STEP-only models are left to `ModelConversion`.
+    ///
+    /// When none of that finds the file, two fallbacks help with boards made on another Mac:
+    /// a path in another user's home folder (`/Users/other/…`) is tried in this user's home
+    /// folder, and when the named file is not there at all, a `.wrl` with the same name
+    /// anywhere in the board's folder (for example in a `shapes3D` folder that travels with
+    /// the project) is used. `nearby` returns those, from `projectModels(in:)`; pass a
+    /// cached one to look through the folder once per board instead of once per model.
     public static func resolve(_ path: String, boardFolder: URL, roots: [String] = defaultRoots,
-                               variables: [String: String]? = nil) -> URL? {
+                               variables: [String: String]? = nil, nearby: (() -> [String: URL])? = nil) -> URL? {
         var candidates: [String] = []
         let trimmed = path.trimmingCharacters(in: .whitespaces)
         if let r = trimmed.range(of: #"\$\{KICAD\d*_3DMODEL_DIR\}"#, options: .regularExpression), r.lowerBound == trimmed.startIndex {
@@ -305,6 +312,7 @@ public enum ModelLibrary {
         }
         if let full = expandedPath(trimmed, boardFolder: boardFolder, variables: variables ?? userPathVariables) {
             candidates.append(full)
+            if let moved = inThisHome(full) { candidates.append(moved) }
         }
         let fm = FileManager.default
         for c in candidates {
@@ -315,7 +323,56 @@ public enum ModelLibrary {
                 return URL(fileURLWithPath: base + "." + e)
             }
         }
-        return nil
+        // A named file that exists (a STEP without a .wrl) is left to kicad-cli.
+        guard !candidates.contains(where: { fm.fileExists(atPath: $0) }) else { return nil }
+        let models = nearby?() ?? projectModels(in: boardFolder)
+        return models[ModelConversion.key(for: trimmed)]
+    }
+
+    /// `/Users/other/rest` as `<this user's home>/rest`, or nil if the path is not in
+    /// another user's home folder.
+    public static func inThisHome(_ path: String, home: String = KiCadKitResources.realHomeDirectory) -> String? {
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count > 3, parts[0].isEmpty, parts[1] == "Users" else { return nil }
+        let moved = home + "/" + parts[3...].joined(separator: "/")
+        return moved == path ? nil : moved
+    }
+
+    /// Every `.wrl` in the board's folder and the folders inside it (a few levels deep,
+    /// skipping KiCad's backups), by lower-cased file name without extension. iCloud Drive
+    /// files that are not downloaded yet are fetched first (up to 30 seconds).
+    public static func projectModels(in folder: URL, maxDepth: Int = 4) -> [String: URL] {
+        let fm = FileManager.default
+        var out: [String: URL] = [:]
+        var pending: [URL] = []
+        guard let e = fm.enumerator(at: folder, includingPropertiesForKeys: [.isDirectoryKey]) else { return out }
+        for case let url as URL in e {
+            let name = url.lastPathComponent
+            if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
+                if e.level >= maxDepth || name.hasSuffix("-backups") || name.hasPrefix(".") { e.skipDescendants() }
+                continue
+            }
+            // An iCloud placeholder: ".Name.wrl.icloud" for "Name.wrl".
+            var real = url
+            if name.hasPrefix("."), name.hasSuffix(".icloud") {
+                real = url.deletingLastPathComponent().appendingPathComponent(String(name.dropFirst().dropLast(7)))
+            }
+            let ext = real.pathExtension.lowercased()
+            guard ext == "wrl" || ext == "vrml" else { continue }
+            let key = real.deletingPathExtension().lastPathComponent.lowercased()
+            if real != url {
+                #if os(macOS)
+                try? fm.startDownloadingUbiquitousItem(at: real)
+                #endif
+                pending.append(real)
+            }
+            if out[key] == nil || real == url { out[key] = real }
+        }
+        let deadline = Date().addingTimeInterval(30)
+        while Date() < deadline, pending.contains(where: { !fm.fileExists(atPath: $0.path) }) {
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return out.filter { fm.fileExists(atPath: $0.value.path) }
     }
 }
 

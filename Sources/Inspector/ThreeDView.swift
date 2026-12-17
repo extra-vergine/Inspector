@@ -811,9 +811,19 @@ enum ComponentModels {
         var direct: [String: URL] = [:]
         var missing = false
         let variables = ModelLibrary.userPathVariables
+        // Same-named .wrl files in the board's folder, for model paths that point nowhere on
+        // this Mac (e.g. a board made on another Mac). Looked through once, when first needed.
+        var nearby: [String: URL]?
+        let nearbyModels = { () -> [String: URL] in
+            if let n = nearby { return n }
+            progress("Looking for 3D models in the board's folder…")
+            let n = ModelLibrary.projectModels(in: folder)
+            nearby = n
+            return n
+        }
         for fp in footprints {
             for m in fp.models where !m.hidden {
-                if let url = ModelLibrary.resolve(m.path, boardFolder: folder, variables: variables) {
+                if let url = ModelLibrary.resolve(m.path, boardFolder: folder, variables: variables, nearby: nearbyModels) {
                     direct[m.path] = url
                 } else {
                     missing = true

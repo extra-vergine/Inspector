@@ -296,6 +296,22 @@ final class ModelTests: XCTestCase {
         XCTAssertNil(ModelLibrary.resolve("${KIPRJMOD}/3dmodels/missing.step", boardFolder: dir, roots: []))
     }
 
+    func testResolveBoardFromAnotherMac() throws {
+        // A board made on another Mac names models in that user's folder; the project
+        // carries .wrl copies in shapes3D.
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("moved-\(UUID().uuidString)")
+        let shapes = dir.appendingPathComponent("shapes3D")
+        try FileManager.default.createDirectory(at: shapes, withIntermediateDirectories: true)
+        try Data("#VRML V2.0 utf8".utf8).write(to: shapes.appendingPathComponent("Resistor RN60.wrl"))
+        let url = ModelLibrary.resolve("/Users/nobody-here/Documents/KiCad/10.0/3dmodels/Resistor RN60.step",
+                                       boardFolder: dir, roots: [], variables: [:])
+        XCTAssertEqual(url?.lastPathComponent, "Resistor RN60.wrl")
+        XCTAssertNil(ModelLibrary.resolve("/Users/nobody-here/x/Other.step", boardFolder: dir, roots: [], variables: [:]))
+        XCTAssertEqual(ModelLibrary.inThisHome("/Users/rene/Documents/a.step", home: "/Users/me"), "/Users/me/Documents/a.step")
+        XCTAssertNil(ModelLibrary.inThisHome("/Users/me/a.step", home: "/Users/me"))
+        XCTAssertNil(ModelLibrary.inThisHome("/opt/a.step", home: "/Users/me"))
+    }
+
     func testResolveUserVariables() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vars-\(UUID().uuidString)")
         let lib = dir.appendingPathComponent("my3d")
