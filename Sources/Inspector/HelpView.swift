@@ -19,6 +19,8 @@ enum HelpBlock {
     case bullets([String])
     /// Key or action on the left, what it does on the right.
     case keys([(String, String)])
+    /// The Capricorn Labs logo, the version and the copyright.
+    case company
 
     /// All the words in the block, for the search.
     var searchText: String {
@@ -26,6 +28,7 @@ enum HelpBlock {
         case .heading(let s), .text(let s): return s
         case .bullets(let items): return items.joined(separator: " ")
         case .keys(let rows): return rows.map { $0.0 + " " + $0.1 }.joined(separator: " ")
+        case .company: return Company.name + " " + Company.tagline + " copyright version"
         }
     }
 }
@@ -131,6 +134,18 @@ struct HelpTopicView: View {
                     }
                 }
             }
+        case .company:
+            VStack(spacing: 10) {
+                CompanyLockup(markHeight: 64)
+                Text("Inspector " + AppVersion.text)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 8)
+                Text(Company.copyright)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
         }
     }
 }
@@ -139,7 +154,7 @@ struct HelpTopicView: View {
 
 extension HelpTopic {
     static let all: [HelpTopic] = [
-        gettingStarted, window, navigating, layers, findings, details, find, measure, rulers, threeD, export, settings, shortcuts,
+        gettingStarted, window, navigating, layers, findings, details, find, measure, rulers, threeD, export, settings, shortcuts, about,
     ]
 
     static let gettingStarted = HelpTopic(id: "start", title: "Getting Started", symbol: "star", blocks: [
@@ -316,6 +331,12 @@ extension HelpTopic {
             "3D Input: what the trackpad swipe and each mouse button do (rotate, pan or zoom), zoom direction and speed.",
             "3D View: what the house button shows, perspective or orthographic by default, and whether shadow and reflection start on.",
         ]),
+    ])
+
+    static let about = HelpTopic(id: "about", title: "About Inspector", symbol: "building.2", blocks: [
+        .company,
+        .text("Inspector is made by Capricorn Labs, designed in Switzerland by René Nessler."),
+        .text("Inspector › About Inspector shows the version, and so does the first page of an exported PDF report. Please include the version when you report a problem."),
     ])
 
     static let shortcuts = HelpTopic(id: "shortcuts", title: "Keyboard Shortcuts", symbol: "keyboard", blocks: [

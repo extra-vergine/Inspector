@@ -39,6 +39,8 @@ Navigation: pinch, ⌘-scroll, ⌘+ (also ⌘ numpad + or ⌘⇧1) / ⌘− to z
 - 2D / 3D switch above the board. In 3D the viewfinder becomes a view cube: click a face to look from that side, the house returns to the home view, the eye switches between perspective and orthographic.
 - File: Page Setup (⇧⌘P), Print (⌘P), and Export to PDF (true scale), PNG, SVG, HP-GL, GLB and USDZ.
 
+Inspector is made by Capricorn Labs (`Sources/Inspector/Company.swift`): the name and logo are in About Inspector, Help › About Inspector, Finder's Get Info and the PDF report.
+
 Help › Inspector Help (⌘?) opens the built-in help: every feature by topic, a search field, and a page of keyboard shortcuts (also Help › Keyboard Shortcuts). The text lives in `Sources/Inspector/HelpView.swift`; update it when a feature changes.
 
 ## Design checks

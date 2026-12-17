@@ -69,7 +69,7 @@ enum FindingsReport {
         if !info.isEmpty { add(info.joined(separator: " · "), size: 10, color: gray, style: para(0, 2)) }
         let date = DateFormatter.localizedString(from: created, dateStyle: .long, timeStyle: .short)
         add("Report created " + date, size: 10, color: gray, style: para(0, 2))
-        add("Inspector version: " + AppVersion.text, size: 10, color: gray, style: para(0, 10))
+        add("Inspector version: " + AppVersion.text + " · " + Company.name, size: 10, color: gray, style: para(0, 10))
 
         if let layers = board?.copperLayers, !layers.isEmpty {
             add("Copper layers", size: 14, weight: .semibold, style: para(6, 4))
@@ -277,7 +277,7 @@ enum FindingsReport {
     static func write(_ text: NSAttributedString, to url: URL, pageSize: CGSize, header: PageHeader) -> Bool {
         let margin: CGFloat = 50
         var box = CGRect(origin: .zero, size: pageSize)
-        guard let ctx = CGContext(url as CFURL, mediaBox: &box, [kCGPDFContextCreator: "Inspector"] as CFDictionary) else { return false }
+        guard let ctx = CGContext(url as CFURL, mediaBox: &box, [kCGPDFContextCreator: "Inspector " + AppVersion.text + " (" + Company.name + ")"] as CFDictionary) else { return false }
         let setter = CTFramesetterCreateWithAttributedString(text as CFAttributedString)
         let frameRect = CGRect(x: margin, y: margin + 16, width: pageSize.width - 2 * margin, height: pageSize.height - 2 * margin - 16)
         let logoImage = logo()

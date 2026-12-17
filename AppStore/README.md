@@ -41,3 +41,14 @@ next to the board, e.g. DRC.json), or one dropped onto the window / Checks › I
   3D view shows the same models as KiCad. Nothing is written there."
 - Resources live in `Contents/Resources/<target>` (nothing next to `Contents`), as code signing requires.
 - `PrivacyInfo.xcprivacy`: no data collected; UserDefaults and file dates used for the app's own work.
+
+## Company name
+
+Inspector is made by **Capricorn Labs**. The name appears in About Inspector, in Finder's Get Info
+(`NSHumanReadableCopyright` in `make-app.sh`: "© <year> Capricorn Labs. All rights reserved."),
+in Help › About Inspector and on the first page of the PDF report. `Company.swift` holds the name.
+
+In App Store Connect, set the app's **Copyright** field to "2026 Capricorn Labs". The **seller**
+name under the app's title comes from the Apple Developer account, not from the app: an
+individual account shows the person's legal name; showing "Capricorn Labs" there needs an
+organization account (with a D-U-N-S number for the company).
