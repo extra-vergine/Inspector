@@ -176,7 +176,7 @@ extension HelpTopic {
         .text("The window has three parts."),
         .heading("Left panel"),
         .bullets([
-            "The viewfinder: a small picture of the whole board. Drag its frame to move the view; double-click it for zoom to fit and the default layers. In 3D it becomes a view cube.",
+            "The viewfinder: a small picture of the whole board. Drag its frame to move the view; double-click it for zoom to fit and the default layers. In 3D a view cube sits above it, and the red frame shows the part of the board the 3D view shows, seen from above: it turns with the view and gets flatter as the view tilts.",
             "Find (⌘F), Measure (M), Copper only and Defaults, Flip X / Flip Y, and Front / Back.",
             "The 2D / 3D switch, and the menus for the origin, the board material, the solder mask color and the silkscreen color.",
             "Show / hide: components, vias, zone fills, rulers, origin, and the 3D options.",

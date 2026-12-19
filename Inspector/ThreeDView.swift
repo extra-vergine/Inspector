@@ -627,6 +627,7 @@ final class ThreeDController: ObservableObject {
 
     /// Works out a 2D board-to-screen mapping from the 3D view at the board center.
     func updateRulers() {
+        updateFootprint()
         guard let v = mainView, v.bounds.width > 0 else { return }
         let h = v.bounds.height
         let w = v.bounds.width
@@ -643,6 +644,32 @@ final class ThreeDController: ObservableObject {
         t.offset = CGSize(width: p0.x - CGFloat(c.x) * t.sx, height: p0.y - CGFloat(c.y) * t.sy)
         rulerViewport.size = v.bounds.size
         rulerViewport.transform = t
+    }
+
+    /// The part of the board the 3D view shows, as seen from straight above (board mm, corners
+    /// in order): the frame the viewfinder draws. Same method as Vector's viewfinder.
+    ///
+    /// It is the view's rectangle in the plane through the orbit target that faces the camera,
+    /// seen from above. Looking straight down it is exactly the window's rectangle; tilted it
+    /// gets flatter and turns with the view, always centered on the target. Flip X / Flip Y
+    /// don't change it, since it is in board coordinates.
+    @Published private(set) var footprint: [Point] = []
+
+    private func updateFootprint() {
+        guard let v = mainView, v.bounds.height > 0 else { return }
+        let q = rotation
+        let right = q.act(SIMD3<Float>(1, 0, 0)), up = q.act(SIMD3<Float>(0, 1, 0))
+        let fov = Float(cameraNode.camera?.fieldOfView ?? 35) * .pi / 180
+        // Half the view's height at the target: the orthographic scale, or the perspective
+        // camera's vertical field of view at the target's distance.
+        let hh = orthographic ? distance * 0.32 : distance * tan(fov / 2)
+        let hw = hh * Float(v.bounds.width / v.bounds.height)
+        let corners: [(Float, Float)] = [(-1, -1), (1, -1), (1, 1), (-1, 1)]
+        let outline = corners.map { s -> Point in
+            let p = target + right * (s.0 * hw) + up * (s.1 * hh)
+            return Point(Double(p.x) * 1000 + boardCenter.x, Double(p.z) * 1000 + boardCenter.y)
+        }
+        if outline != footprint { footprint = outline }
     }
 
     /// True when the rulers match the 3D view exactly: looking straight down, orthographic.
