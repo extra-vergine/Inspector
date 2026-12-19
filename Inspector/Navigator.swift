@@ -15,7 +15,11 @@ struct NavigatorView: View {
             let mini = miniTransform(geo.size)
             ZStack {
                 NavigatorMiniature(transform: mini)
-                NavigatorFrame(transform: mini, viewport: model.viewMode == .twoD ? viewport : threeD.rulerViewport)
+                if model.viewMode == .twoD {
+                    NavigatorFrame(transform: mini, viewport: viewport)
+                } else {
+                    Navigator3DFrame(transform: mini, controller: threeD)
+                }
             }
             .contentShape(Rectangle())
             .gesture(
@@ -80,13 +84,39 @@ private struct NavigatorFrame: View {
             let frame = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(b.x - a.x), height: abs(b.y - a.y))
                 .intersection(CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1))
             guard !frame.isNull else { return }
-            var outside = Path(CGRect(origin: .zero, size: size))
-            outside.addRect(frame)
-            ctx.fill(outside, with: .color(.black.opacity(0.35)), style: FillStyle(eoFill: true))
-            ctx.stroke(Path(frame), with: .color(Color(red: 1, green: 0.3, blue: 0.25)), lineWidth: 1.5)
+            drawViewfinderFrame(Path(frame), in: ctx, size: size)
         }
         .allowsHitTesting(false)
     }
+}
+
+/// The part of the board the 3D view shows, seen from above. Tilted or turned views give a
+/// turned, flatter frame instead of a stretched rectangle (the same method as Vector).
+private struct Navigator3DFrame: View {
+    let transform: ViewTransform?
+    @ObservedObject var controller: ThreeDController
+
+    var body: some View {
+        let corners = controller.footprint
+        return Canvas { ctx, size in
+            guard let t = transform, corners.count > 2 else { return }
+            var frame = Path()
+            frame.addLines(corners.map(t.screen))
+            frame.closeSubpath()
+            // The frame reaches past the miniature when zoomed out.
+            ctx.clip(to: Path(CGRect(origin: .zero, size: size).insetBy(dx: 1, dy: 1)))
+            drawViewfinderFrame(frame, in: ctx, size: size)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Dims everything outside `frame` and draws the frame in red.
+private func drawViewfinderFrame(_ frame: Path, in ctx: GraphicsContext, size: CGSize) {
+    var outside = Path(CGRect(origin: .zero, size: size))
+    outside.addPath(frame)
+    ctx.fill(outside, with: .color(.black.opacity(0.35)), style: FillStyle(eoFill: true))
+    ctx.stroke(frame, with: .color(Color(red: 1, green: 0.3, blue: 0.25)), style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
 }
 
 /// A small color square that opens the system color panel.
