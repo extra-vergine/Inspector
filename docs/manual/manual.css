@@ -18,7 +18,7 @@ p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
 a { color: var(--blue); text-decoration: none; }
 h1, h2, h3 { font-family: "Manual Display", -apple-system, sans-serif; color: var(--navy); break-after: avoid; line-height: 1.2; }
 h1 { font-size: 24pt; font-weight: 600; letter-spacing: -.015em; margin: 0 0 6mm; }
-h1 .n { color: #98a0ac; font-weight: 400; margin-right: 3.5mm; }
+h1[data-n]::before { content: attr(data-n); color: #98a0ac; font-weight: 400; margin-right: 3.5mm; }
 h2 { font-size: 13.5pt; font-weight: 600; margin: 7mm 0 2mm; }
 h3 { font-size: 10.5pt; margin: 0 0 1.5mm; }
 .lead { font-size: 12pt; line-height: 1.45; color: #3a4049; margin-bottom: 4.5mm; }

@@ -60,7 +60,7 @@ html = html.replace(/<h([12])( class="app")?>(.*?)<\/h\1>/g, (_, level, app, tit
   if (level === '1') {
     const n = app ? 'ABCDEF'[appendix++] : String(++chapter)
     toc.push({ id, n, title })
-    return `<h1 id="${id}"><span class="n">${n}</span>${title}</h1>`
+    return `<h1 id="${id}" data-n="${n}">${title}</h1>`
   }
   toc.push({ id, title })
   return `<h2 id="${id}">${title}</h2>`
@@ -87,7 +87,10 @@ function findPages() {
   let p = start
   return toc.map(t => {
     const plain = t.title.replace(/&amp;/g, '&')
-    while (p < text.length && !text[p].split('\n').some(l => l.includes((t.n ? t.n + ' ' : '')) && l.replace(/\s+/g, ' ').includes(plain))) p++
+    // The heading stands alone on its line; text in a column next to it is two or more spaces away.
+    const want = (t.n ? t.n + ' ' : '') + plain
+    const isHeading = line => line.trim().split(/ {2,}/)[0] === want || line.trim().replace(/\s+/g, ' ') === want
+    while (p < text.length && !text[p].split('\n').some(isHeading)) p++
     if (p >= text.length) throw new Error('Heading not found in the PDF: ' + plain)
     return p + 1
   })
