@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inspector User’s Manual</title>
+<link rel="stylesheet" href="manual.css">
+</head>
+<body>
+
+<section class="cover">
+  <div class="cover-top">
+    <img class="cover-icon" src="img/icon.png" alt="Inspector app icon">
+    <div>
+      <div class="cover-name">Inspector</div>
+      <div class="cover-sub">User’s Manual</div>
+    </div>
+  </div>
+  <img class="cover-hero" src="img/hero.jpg" alt="A circuit board in Inspector’s 3D view">
+  <div class="cover-foot">
+    <div>Version 1.0 for macOS<br>December 2026</div>
+    <div class="lockup"><img src="img/capricorn-white.svg" alt=""><span>Capricorn Labs</span></div>
+  </div>
+</section>
+
+<section class="toc"><div class="toc-title">Contents</div>{{TOC}}</section>
+
+<section>
+<h1>Welcome to Inspector</h1>
+<p class="lead">Inspector opens a KiCad board, draws it in 2D and 3D, and checks it against your own design rules and your fab’s limits. It never changes your files.</p>
+<p>Use it as the last look before you order a board: open the file, read the findings, fix what matters in KiCad, and open the board again.</p>
+
+<h2>What you need</h2>
+<table class="plain">
+<tr><th>Mac</th><td>macOS 13 or later, with Apple silicon or an Intel processor.</td></tr>
+<tr><th>Boards</th><td>Board files from KiCad 10 (<code>.kicad_pcb</code>). An older file may open, but some of its data may be missing, and Inspector says so in the Details panel.</td></tr>
+<tr><th>KiCad</th><td>Not needed to view a board or to run Inspector’s own checks. With KiCad in the Applications folder you also get its 3D model libraries and, in the direct-download edition, KiCad’s own DRC and STEP models.</td></tr>
+</table>
+
+<h2>The two editions</h2>
+<p>Inspector comes in two editions that look the same. They differ in one thing: a Mac App Store app may not start other programs, so that edition can’t run KiCad’s command line tool, <code>kicad-cli</code>.</p>
+<table>
+<thead><tr><th></th><th>Mac App Store</th><th>Direct download</th></tr></thead>
+<tr><th>KiCad DRC</th><td>Reads a report you save from KiCad</td><td>Runs KiCad’s DRC for you</td></tr>
+<tr><th>3D models in STEP format only</th><td>Shown as boxes</td><td>Converted with KiCad</td></tr>
+<tr><th>Files next to the board</th><td>Asks once for access to the folder</td><td>Read right away</td></tr>
+<tr><th>Everything else</th><td colspan="2">The same in both</td></tr>
+</table>
+
+<h2>Installing</h2>
+<ul>
+<li><b>Mac App Store:</b> click Get, then open Inspector from the Applications folder.</li>
+<li><b>Direct download:</b> unzip the download, drag Inspector to the Applications folder and open it.</li>
+</ul>
+<div class="note"><b>Mac App Store edition:</b> the first time you open a board from a folder, Inspector asks for access to that folder. Click Allow. You can choose a folder higher up, such as your projects folder, and then you won’t be asked again for the boards inside it.</div>
+</section>
+
+<section>
+<h1>Your First Review</h1>
+<p class="lead">A complete review takes six steps. The later chapters explain each one in detail.</p>
+<ol class="steps">
+<li><b>Save the board in KiCad.</b> Inspector reads the file on disk, so unsaved changes don’t show.</li>
+<li><b>Open it.</b> Press [[⌘O]] and choose the <code>.kicad_pcb</code> file, or drop the file onto the window. The board appears in the middle and the checks start by themselves.</li>
+<li><b>Choose your rules.</b> At the top right, turn on the badge of the fab you will order from. Turn on both fabs if you haven’t decided yet.</li>
+<li><b>Go through the findings.</b> Open a group in the list and click a finding to zoom to it. [[⌘↓]] goes to the next one.</li>
+<li><b>Look at the board itself.</b> Press [[⌥3]] for 3D and look at both sides, then [[⌥2]] to go back and step through the copper layers.</li>
+<li><b>Keep a record.</b> Click Export PDF Report… to save every finding with the board’s name and the date.</li>
+</ol>
+<div class="note"><b>After you fix something in KiCad,</b> save it there and open the board again. The quickest way is to drop the file onto the same window. Run Tests Again repeats Inspector’s checks on the board as it was when you opened it.</div>
+
+<h2>Opening boards</h2>
+<ul>
+<li><b>File › Open Board…</b> [[⌘O]] uses the current window if it is empty. Otherwise the board opens in a new tab.</li>
+<li><b>Dropping a file</b> onto a window opens it there and replaces the board that was in it.</li>
+<li><b>File › Open Recent</b> lists the last ten boards.</li>
+<li><b>File › New Window</b> [[⌘N]] and <b>New Tab</b> [[⌘T]] give you an empty one. [[⌘←]] and [[⌘→]] switch between tabs.</li>
+<li><b>File › Close Board</b> [[⌘W]] closes the board and leaves the window open.</li>
+</ul>
+
+<h2>The files Inspector reads</h2>
+<p>Keep these together in one folder, with the same name, as KiCad does:</p>
+<table class="plain">
+<tr><th><code>.kicad_pcb</code></th><td>The board itself.</td></tr>
+<tr><th><code>.kicad_pro</code></th><td>The project: board setup limits and net classes. Without it, Inspector doesn’t know your net class rules.</td></tr>
+<tr><th><code>.kicad_dru</code></th><td>Your custom rules, if you have any.</td></tr>
+</table>
+</section>
+
+<section>
+<h1>The Window</h1>
+<p class="lead">Controls are on the left, the board is in the middle and the results are on the right.</p>
+<figure>
+{{WINDOW}}
+<figcaption>The main window in 2D, simplified. The left panel scrolls to show more.</figcaption>
+</figure>
+<div class="legend">
+<ol>
+<li><b>Board facts:</b> title, revision, date, size, thickness and number of copper layers.</li>
+<li><b>Board menus:</b> origin, material, solder mask and silkscreen.</li>
+<li><b>Layers:</b> switch layers on and off and choose their colors. Scroll down for more options.</li>
+<li><b>Find and Measure.</b></li>
+<li><b>Quick views:</b> Copper only, Defaults, Flip X, Flip Y, Front and Back.</li>
+</ol>
+<ol start="6">
+<li><b>Viewfinder:</b> the whole board, with a red frame around the part you see.</li>
+<li><b>2D / 3D switch.</b></li>
+<li><b>Layer tabs:</b> all active layers, or one layer at a time.</li>
+<li><b>Board view</b> with rulers. The bar at the bottom shows the pointer position, origin, scale and selected net.</li>
+<li><b>Findings</b> and <b>Details.</b></li>
+</ol>
+</div>
+<h2>Making room</h2>
+<p>Drag the line between a panel and the board to make the panel wider or narrower. Double-click the line to set the panel back to a quarter of the window. Inspector remembers the widths.</p>
+<h2>The viewfinder</h2>
+<p>Drag in the viewfinder to move the view. Double-click it to fit the whole board and bring back the default layers. In 3D the frame turns with the view and gets flatter as the view tilts, and a double-click returns to the home view.</p>
+</section>
+
+<section>
+<h1>Moving Around the Board</h1>
+<table class="keys">
+<thead><tr><th>To</th><th>Do this in the 2D view</th></tr></thead>
+<tr><td>Zoom</td><td>Pinch, turn the mouse wheel, or hold [[⌘]] and scroll with two fingers</td></tr>
+<tr><td>Zoom in or out in steps</td><td>[[⌘+]] and [[⌘−]]. [[⇧⌘1]] also zooms in, on any keyboard layout</td></tr>
+<tr><td>Fit the whole board</td><td>[[⌘0]]</td></tr>
+<tr><td>Move the board</td><td>Drag it, scroll with two fingers, or press the arrow keys. Hold [[⇧]] to move further</td></tr>
+<tr><td>Select an item</td><td>Click it. Its whole net lights up, and the Details panel shows its data</td></tr>
+<tr><td>Clear the selection</td><td>[[Esc]]</td></tr>
+</table>
+<h2>Seeing the other side</h2>
+<p>Click <b>Back</b> to see the board from the bottom, mirrored as KiCad does it. <b>Front</b> brings you back to the top. In 3D the same buttons move the camera above or below the board.</p>
+<p><b>Flip X</b> [[⇧⌘X]] mirrors the view left to right, and <b>Flip Y</b> [[⇧⌘Y]] mirrors it top to bottom. These change only the view.</p>
+<figure style="width:146mm">
+<img src="img/board2d.jpg" alt="The 2D view of a board with layer tabs and rulers">
+<figcaption>The 2D view, fitted to the window with ⌘0. The tabs above it list every layer.</figcaption>
+</figure>
+</section>
+
+<section>
+<h1>Layers and Colors</h1>
+<h2>Looking at one layer</h2>
+<p>The tabs above the board start with <b>All active layers</b>, followed by one tab for each layer: copper from top to bottom, then silkscreen, board edge and the rest. The first nine have shortcuts. On a four-layer board [[⌘1]] shows all active layers, [[⌘2]] the top copper and [[⌘5]] the bottom copper.</p>
+<figure><img src="img/tabs.png" alt="Layer tabs"><figcaption>Layer tabs. A crossed-out name means that layer is switched off.</figcaption></figure>
+<h2>Switching layers on and off</h2>
+<ul>
+<li>Click the <b>green check mark</b> of a layer in the left panel, or its name.</li>
+<li>Hold [[⌥]] and click a check mark to switch all copper layers, or all other layers, at once.</li>
+<li>Hold [[⌥⌘]] and press a tab’s number to switch that tab’s layer.</li>
+<li><b>Copper only</b> shows the copper and the board edge. <b>Defaults</b> brings back the copper, silkscreen and board edge.</li>
+</ul>
+<p>Each copper layer also shows its type from KiCad’s Board Setup (signal, power plane, mixed or jumper) and the nets its zones fill.</p>
+
+<div class="split">
+<div>
+<h2>Colors</h2>
+<p>Click a layer’s color square to choose another color. Right-click it and choose Reset Color to go back. Inspector remembers your colors.</p>
+<h2>How the board looks</h2>
+<p>The <b>Board</b>, <b>Mask</b> and <b>Silkscreen</b> menus change the look of the board, so you can see how it will turn out in another color. Pick “From file” for what the KiCad file says, or a choice that JLCPCB or PCBWay offers. On Automatic, the silkscreen is black on light masks and white on the others. These menus don’t affect the checks.</p>
+<h2>Other elements</h2>
+<p>Switch components, vias and zone fills on and off here. Components covers pads, footprint graphics and 3D models.</p>
+<p>The Background color applies to 2D and 3D. Switch it off for a transparent background, on screen and in exports.</p>
+</div>
+<div class="shots"><img src="img/menus.png" alt="The Board menus"><img src="img/toggles.png" alt="Other elements, Show / hide and Dimensions"></div>
+</div>
+</section>
+
+<section>
+<h1>Findings and Checks</h1>
+<p class="lead">The checks run when a board opens. The same board always gives the same findings, and every limit names its source.</p>
+<div class="split wide">
+<div>
+<h2>Choosing the rules</h2>
+<p>Four badges at the top of the Findings panel turn the sources on and off. A faded badge is off. Inspector remembers your choice.</p>
+<table class="plain">
+<tr><th>DRC</th><td>KiCad’s own design rule check, as a second opinion.</td></tr>
+<tr><th>RULES</th><td>Your own rules from KiCad: board setup, net classes and custom rules, checked by Inspector.</td></tr>
+<tr><th>FAB (JLCPCB)</th><td>What JLCPCB says it can make.</td></tr>
+<tr><th>FAB (PCBWay)</th><td>What PCBWay says it can make.</td></tr>
+</table>
+<h2>Reading the counts</h2>
+<p>Below the badges, for the sources that are on:</p>
+<table class="plain">
+<tr><th class="blue">Σ</th><td>All findings</td></tr>
+<tr><th class="red">Red</th><td>Errors: a limit is broken</td></tr>
+<tr><th class="amber">Orange</th><td>Warnings: worth a look</td></tr>
+<tr><th class="purple">Purple</th><td>Violations reported by KiCad’s DRC</td></tr>
+</table>
+</div>
+<figure><img src="img/findings-panel.png" alt="The Findings panel"><figcaption>The Findings panel, with both fabs switched off.</figcaption></figure>
+</div>
+<p>The <b>Errors</b>, <b>Warnings</b> and <b>Violations</b> buttons show or hide findings in the list. A finding shows if any button that is on applies to it. A KiCad violation that is also a warning therefore disappears only when both Warnings and Violations are off.</p>
+
+<h2>Working through the list</h2>
+<ol>
+<li>Click a group, such as Copper clearance, to open it.</li>
+<li>Click a finding. The view zooms to it, its items flash red, and a ring marks the exact spot.</li>
+<li>Read the box below the list. It shows the measured value, the limit, the layer, the position and the rule. For a fab limit it also has a link to the fab’s page.</li>
+<li>Press [[⌘↓]] for the next finding and [[⌘↑]] for the previous one.</li>
+</ol>
+<p>While the Findings panel is open, small dots on the board mark the findings in the list, colored by severity.</p>
+<figure class="finding"><div><img src="img/finding.jpg" alt="The board view zoomed in on a finding"><img src="img/finding-detail.png" alt="The details of the finding"></div><figcaption>A finding on the board and its details. The hole in this pad of U4 is 0.347 mm from a track. That meets JLCPCB’s limit of 0.280 mm but not the 0.350 mm it recommends, so it is a warning.</figcaption></figure>
+
+<h2>Error or warning?</h2>
+<table>
+<thead><tr><th>You see</th><th>When</th></tr></thead>
+<tr><td><b class="red">Error</b></td><td>The board breaks one of your KiCad rules, or a limit confirmed on the fab’s page.</td></tr>
+<tr><td><b class="amber">Warning</b></td><td>The board meets the fab’s limit but not the value the fab recommends; or the limit concerns the fab’s silkscreen; or the fab’s value could not be confirmed word for word (marked with a question mark); or your custom rule is set to warn.</td></tr>
+<tr><td><b class="blue">Info</b></td><td>“Rules not checked”: a custom rule uses something Inspector doesn’t understand. It tells you instead of guessing. Use KiCad’s DRC for that rule.</td></tr>
+</table>
+<p>KiCad’s DRC findings keep the severity KiCad gave them.</p>
+
+<h2>What is checked</h2>
+<table>
+<thead><tr><th>Area</th><th>Checks</th></tr></thead>
+<tr><td>Copper</td><td>Clearance between tracks, pads, vias and zone fills; track width; distance to the board edge</td></tr>
+<tr><td>Holes</td><td>Hole to copper; hole to hole; pad drill; slot width</td></tr>
+<tr><td>Vias and pads</td><td>Via diameter, via drill and annular rings</td></tr>
+<tr><td>Silkscreen and text</td><td>Line width, distance to pads, text height and thickness</td></tr>
+<tr><td>Board</td><td>Thickness</td></tr>
+</table>
+<div class="note warn"><b>Not checked by Inspector itself:</b> unrouted nets, zone fill rules, courtyards and solder mask. Turn on the DRC badge to have KiCad cover these.</div>
+
+<h2>KiCad’s DRC</h2>
+<p><b>Direct download:</b> with KiCad in the Applications folder, its DRC runs together with the other checks. There is nothing to set up.</p>
+<p><b>Mac App Store, or a Mac without KiCad:</b> Inspector reads a report saved from KiCad.</p>
+<ol>
+<li>In KiCad’s PCB Editor choose Inspect › Design Rules Checker and click Run DRC.</li>
+<li>Click Save… and choose the JSON format. Save it next to the board; KiCad suggests the name <code>DRC.json</code>.</li>
+<li>Open the board in Inspector. It finds the report by itself. If the board is already open, press [[⇧⌘K]], drop the report onto the window, or choose Checks › Import KiCad DRC Report….</li>
+</ol>
+<p>Inspector tells you if the board was saved after the report, so you know when to run the DRC again. It refuses a report made for a different board.</p>
+
+<h2>Run, copy and export</h2>
+<ul>
+<li><b>Run Tests Again</b> [[⇧⌘K]] repeats all checks, KiCad’s DRC included. The panel shows when the last run was and how long it took.</li>
+<li><b>Export PDF Report…</b> saves every finding, grouped by check, with the board name, date, counts and Inspector version. The Errors, Warnings and Violations buttons don’t affect the report. A fab is included only if its badge is on.</li>
+<li><b>Checks › Copy Findings as Text</b> [[⇧⌘C]] copies the findings now in the list, ready to paste into an email or a note.</li>
+</ul>
+</section>
+
+<section>
+<h1>Find, Measure and Details</h1>
+<h2>Find a part or a net</h2>
+<ol>
+<li>Press [[⌘F]], or click the Find field in the left panel.</li>
+<li>Type a reference (<code>U302</code>), a value (<code>10k</code>) or a net name (<code>GND</code>). Part of the name is enough.</li>
+<li>Press Return. The view zooms to the first match and flashes it.</li>
+<li>[[⌘G]] goes to the next match and [[⇧⌘G]] to the previous one.</li>
+</ol>
+<p>Matching parts come first, starting with an exact match. [[Esc]] in the field clears the search.</p>
+
+<h2>Measure a distance</h2>
+<ol>
+<li>Press [[M]] in the 2D view, or click Measure in the left panel.</li>
+<li>Click the start point, then the end point. Points snap to the centers of pads and vias.</li>
+<li>Read the result at the top right of the board: both points, the distance, the X and Y offsets and the angle.</li>
+<li>Click again to start a new measurement. Press [[Esc]] or [[M]] to stop.</li>
+</ol>
+<p>Coordinates count from the origin, with Y pointing up. The angle runs counterclockwise from the X axis.</p>
+
+<div class="split wide">
+<div>
+<h2>The Details panel</h2>
+<p>Click an item on the board, or click Details at the top of the right panel.</p>
+<p><b>With nothing selected,</b> it describes the board: size and layers, how many parts, pads, tracks and vias, the net classes, your custom rules, and any problems with reading the files.</p>
+<p><b>With an item selected,</b> it shows that pad, via, track, zone or component, and its net: net class, clearance, track widths, total track length and more.</p>
+<h2>Datasheets</h2>
+<p>If a component has a link in its Datasheet field, <b>Open</b> shows it, and <b>Download Datasheet</b> saves the PDF to your Downloads folder. If the link leads to a web page and not a PDF, the page opens in your browser.</p>
+</div>
+<figure><img src="img/details.png" alt="Board data in the Details panel"><figcaption>Part of the Details panel with nothing selected.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<h1>Rulers, Guides and Dimensions</h1>
+<h2>Rulers</h2>
+<p>[[⌘R]] shows or hides the rulers. Click a ruler to change the unit: millimeters, inches, points, mils. The new unit also applies to measurements, dimensions, and the values in a finding’s details. To choose the unit Inspector starts with, open Settings.</p>
+<h2>Guides</h2>
+<p>Drag from a ruler onto the board to place a guide, a dashed blue line labeled with its position. Drag a guide to move it, or back onto its ruler to remove it. <b>View › Clear All Guides</b> removes them all.</p>
+<h2>The origin</h2>
+<p>Coordinates count from the origin. When you open a board, that is the origin set in the KiCad file. To move it to a corner or the center of the board, use the <b>Origin</b> menu in the left panel, or click the origin marker to step through:</p>
+<p class="flow">file origin → lower left → lower right → center → upper right → upper left → file origin</p>
+<p>[[⌥⌘O]] shows or hides the marker. Moving the origin changes only the numbers in Inspector and leaves your KiCad file alone.</p>
+<h2>Dimensions</h2>
+<p>Under Dimensions in the left panel, switch on the width and height of the board and the spacing of its mounting holes. They are drawn next to the board on the User.Drawings layer, which switches on with them, and can be included in 2D exports.</p>
+<p>Inspector recognizes a mounting hole by its footprint, from KiCad’s MountingHole library, or by a reference such as H1 with a hole of at least 2 mm.</p>
+</section>
+
+<section>
+<h1>The 3D View</h1>
+<p>Press [[⌥3]] or click 3D at the bottom of the left panel. [[⌥2]] returns to 2D.</p>
+<figure><img src="img/view3d.jpg" alt="The 3D view"><figcaption>The 3D view with rulers, origin axes, shadow and reflection.</figcaption></figure>
+<table class="keys">
+<thead><tr><th>To</th><th>Do this</th></tr></thead>
+<tr><td>Turn the board</td><td>Drag</td></tr>
+<tr><td>Move the board</td><td>Scroll with two fingers, drag with the right button, hold [[⌥]] and drag, or press the arrow keys</td></tr>
+<tr><td>Zoom</td><td>Pinch, turn the mouse wheel, or hold [[⇧]] and drag</td></tr>
+<tr><td>Fit the board</td><td>[[⌘0]]</td></tr>
+<tr><td>Select a component</td><td>Click it</td></tr>
+</table>
+<p>You can change what the trackpad and mouse buttons do in Settings › 3D Input.</p>
+<div class="split">
+<div>
+<h2>View cube</h2>
+<p>Click a face to look from that side, or drag the cube to turn the board. The <b>house</b> returns to the home view. The <b>eye</b> switches between perspective, which looks natural, and orthographic, which keeps sizes true.</p>
+<p>The rulers are exact only when you look straight down (the TOP face) in orthographic view.</p>
+</div>
+<div class="shots"><img src="img/cube.png" alt="View cube and viewfinder"></div>
+</div>
+<h2>Options</h2>
+<p>These are under Show / hide in the left panel.</p>
+<div class="pair">
+<figure><img src="img/expand.jpg" alt="Expanded copper layers"><figcaption><b>Expand layers</b> pulls the copper layers apart and draws vias as barrels, so you can follow a connection from layer to layer. Components are hidden meanwhile.</figcaption></figure>
+<figure><img src="img/missing.jpg" alt="Missing 3D models marked in red"><figcaption><b>Mark missing 3D models</b> marks in red the parts whose model was not found and the parts that have no model in the board file. It works in 2D too.</figcaption></figure>
+</div>
+<p><b>Shadow</b> and <b>Reflection</b> are for looks. Settings › 3D View decides whether they start on.</p>
+<h2>Where 3D models come from</h2>
+<p>Inspector looks for models in the same places as KiCad: its model libraries, your own path settings and the board’s folder. When a part’s model can’t be shown, a plain box takes its place. If parts are missing:</p>
+<ul>
+<li><b>Is KiCad in the Applications folder?</b> The standard models are inside it.</li>
+<li><b>Is the model a STEP file only?</b> The direct-download edition converts it with KiCad, which can take a minute the first time. For the Mac App Store edition, put a <code>.wrl</code> version of the model next to the STEP file.</li>
+<li><b>Does the board come from another Mac?</b> If its paths point to someone else’s user folder, Inspector tries the same path in yours, and then looks for a <code>.wrl</code> file with the same name anywhere in the board’s folder.</li>
+</ul>
+</section>
+
+<section>
+<h1>Export and Print</h1>
+<p>Choose a format from File › Export. The options are at the bottom of the save window.</p>
+<table>
+<thead><tr><th>Format</th><th>Good for</th><th>Options</th></tr></thead>
+<tr><td><b>PDF</b></td><td>True scale: 1 mm on the board is 1 mm on paper</td><td>Quartz filter</td></tr>
+<tr><td><b>PNG</b></td><td>Pictures for documents and the web</td><td>10, 20, 40 or 80 pixels per mm; transparent background</td></tr>
+<tr><td><b>SVG</b></td><td>Editing in a drawing app</td><td>Precision; text as curves</td></tr>
+<tr><td><b>HP-GL</b></td><td>Plotters and cutters</td><td>HP-GL/2 or HP-GL</td></tr>
+<tr><td><b>USD</b></td><td>3D on Apple devices, including Quick Look</td><td>USDZ, USD, USDA or USDC</td></tr>
+<tr><td><b>GLB</b></td><td>3D on the web and in 3D software</td><td>None</td></tr>
+</table>
+<p>The 2D formats show the whole board with the layers, colors and flips you see on screen. To export one layer, click its tab first; its name is added to the file name. The 3D formats include the components when they are switched on.</p>
+<p><b>Include dimensions</b> adds the dimensions you switched on in the left panel. If none are on, it adds the board’s width and height.</p>
+<h2>Printing</h2>
+<p>Choose the paper with File › Page Setup… [[⇧⌘P]], then File › Print… [[⌘P]]. The board is scaled to fit the page.</p>
+<div class="note"><b>To print at 1:1,</b> for example to check footprints against real parts, export a PDF instead. Open it in Preview and print it at a scale of 100%.</div>
+</section>
+
+<section>
+<h1>Settings</h1>
+<p>Choose Inspector › Settings… [[⌘,]].</p>
+<table>
+<thead><tr><th>Tab</th><th>Setting</th><th>To start with</th></tr></thead>
+<tr><td rowspan="2"><b>General</b></td><td>Appearance: System, Light or Dark</td><td>System</td></tr>
+<tr><td>Default units for the rulers</td><td>Millimeters</td></tr>
+<tr><td rowspan="7"><b>3D Input</b></td><td>Two-finger swipe</td><td>Pan</td></tr>
+<tr><td>Left button drag</td><td>Rotate</td></tr>
+<tr><td>Right button drag</td><td>Pan</td></tr>
+<tr><td>Middle button drag</td><td>Pan</td></tr>
+<tr><td>Scroll wheel</td><td>Zoom</td></tr>
+<tr><td>Invert zoom direction</td><td>Off</td></tr>
+<tr><td>Zoom speed and rotate speed</td><td>Normal</td></tr>
+<tr><td rowspan="4"><b>3D View</b></td><td>House button: which view it returns to</td><td>Isometric</td></tr>
+<tr><td>Default projection</td><td>Perspective</td></tr>
+<tr><td>Shadow on by default</td><td>On</td></tr>
+<tr><td>Reflection on by default</td><td>Off</td></tr>
+</table>
+<p>The default units and the defaults for projection, shadow and reflection take effect the next time Inspector starts.</p>
+</section>
+
+<section>
+<h1>Troubleshooting</h1>
+<dl>
+<dt>My changes from KiCad don’t show.</dt>
+<dd>Save the board in KiCad, then drop the file onto the Inspector window again.</dd>
+<dt>There are no net class findings.</dt>
+<dd>Check that the <code>.kicad_pro</code> file is next to the board and has the same name. The Details panel says so if it is missing. In the Mac App Store edition, Inspector also needs access to the folder. If you didn’t allow it, quit Inspector, open the board again and click Allow.</dd>
+<dt>KiCad DRC was skipped.</dt>
+<dd>Inspector didn’t find <code>kicad-cli</code>. Put KiCad in the Applications folder and restart Inspector, or save a DRC report from KiCad as described under “KiCad’s DRC”.</dd>
+<dt>The DRC badge says the report is out of date.</dt>
+<dd>The board was saved after the report. Run the DRC in KiCad again and save a new report.</dd>
+<dt>Inspector and KiCad don’t agree.</dt>
+<dd>They check some things differently, and KiCad covers more. Look at both findings on the board. Fab limits can also be stricter than your own rules.</dd>
+<dt>The checks pass. Is the board safe to order?</dt>
+<dd>Not on that alone. Inspector doesn’t check your schematic or whether the circuit works, and fabs change their limits. Appendix B shows when each fab’s limits were last checked.</dd>
+<dt>A layer or part has disappeared.</dt>
+<dd>Double-click the viewfinder to bring back the default layers. Then see that Components, Vias and Zone fills are switched on.</dd>
+<dt>3D parts are missing or shown as boxes.</dt>
+<dd>See “Where 3D models come from” in the 3D chapter.</dd>
+</dl>
+<h2>More help</h2>
+<p>Choose Help › Inspector Help [[⌘?]] for help inside the app, with a search field. When you report a problem, include the version shown in Inspector › About Inspector.</p>
+</section>
+
+<section>
+<h1 class="app">Keyboard Shortcuts</h1>
+<div class="cols">
+<div class="block"><h3>Files and windows</h3><table class="keys k">
+<tr><td>[[⌘O]]</td><td>Open Board</td></tr><tr><td>[[⌘N]]</td><td>New Window</td></tr><tr><td>[[⌘T]]</td><td>New Tab</td></tr>
+<tr><td>[[⌘←]] [[⌘→]]</td><td>Previous or next tab</td></tr><tr><td>[[⌘W]]</td><td>Close Board</td></tr><tr><td>[[⇧⌘P]]</td><td>Page Setup</td></tr><tr><td>[[⌘P]]</td><td>Print</td></tr><tr><td>[[⌘,]]</td><td>Settings</td></tr><tr><td>[[⌘?]]</td><td>Inspector Help</td></tr></table></div>
+<div class="block"><h3>View</h3><table class="keys k">
+<tr><td>[[⌥2]] [[⌥3]]</td><td>2D or 3D view</td></tr><tr><td>[[⌘+]] [[⌘−]]</td><td>Zoom in or out</td></tr><tr><td>[[⌘0]]</td><td>Zoom to fit</td></tr><tr><td>[[←]] [[→]] [[↑]] [[↓]]</td><td>Move the board, further with [[⇧]]</td></tr><tr><td>[[⇧⌘X]]</td><td>Flip X</td></tr><tr><td>[[⇧⌘Y]]</td><td>Flip Y</td></tr><tr><td>[[⌘R]]</td><td>Show or hide rulers</td></tr><tr><td>[[⌥⌘O]]</td><td>Show or hide the origin</td></tr><tr><td>[[Esc]]</td><td>Clear the selection</td></tr></table></div>
+<div class="block"><h3>Layers</h3><table class="keys k">
+<tr><td>[[⌘1]] … [[⌘9]]</td><td>Show a layer tab</td></tr><tr><td>[[⌥⌘2]] … [[⌥⌘9]]</td><td>Switch that tab’s layer on or off</td></tr></table></div>
+<div class="block"><h3>Checks</h3><table class="keys k">
+<tr><td>[[⌘↑]] [[⌘↓]]</td><td>Previous or next finding</td></tr><tr><td>[[⇧⌘K]]</td><td>Run Tests Again</td></tr><tr><td>[[⇧⌘C]]</td><td>Copy Findings as Text</td></tr></table></div>
+<div class="block"><h3>Tools</h3><table class="keys k">
+<tr><td>[[⌘F]]</td><td>Find</td></tr><tr><td>[[⌘G]] [[⇧⌘G]]</td><td>Next or previous match</td></tr><tr><td>[[M]]</td><td>Measure (in 2D)</td></tr></table></div>
+</div>
+</section>
+
+<section>
+<h1 class="app">Fab Limits</h1>
+<p>These are the limits behind the two FAB badges, in millimeters, last checked against the fabs’ pages on {{CHECKED}}. A value in parentheses is the fab’s recommendation: between the two you get a warning. An asterisk marks a value that could not be confirmed word for word, which also gives a warning. A dash means the fab gives no separate limit.</p>
+<p>Fabs change their limits. Before you order, check the fab’s page for anything close to a limit, and for any board that doesn’t match the descriptions below the table.</p>
+{{FABTABLE}}
+<table class="plain">
+<tr><th>JLCPCB</th><td>{{SCOPE_JLC}}.<br><a href="https://jlcpcb.com/capabilities/pcb-capabilities">jlcpcb.com/capabilities/pcb-capabilities</a></td></tr>
+<tr><th>PCBWay</th><td>{{SCOPE_PCBWAY}}. Where its two pages disagree, Inspector uses the stricter value.<br><a href="https://www.pcbway.com/capabilities.html">pcbway.com/capabilities.html</a></td></tr>
+</table>
+</section>
+
+<section class="colophon">
+<h1 class="app">About Inspector</h1>
+<p>Inspector is made by Capricorn Labs, designed in Switzerland by René Nessler.</p>
+<h2>Privacy</h2>
+<p>Inspector collects no data. Your boards stay on your Mac. It goes online only when you open or download a datasheet, or open a fab’s page.</p>
+<h2>Trademarks</h2>
+<p>KiCad, JLCPCB and PCBWay are names and logos of their owners, used here to say where rules and findings come from. Inspector is not made or endorsed by them. Apple, Mac, macOS and Mac App Store are trademarks of Apple Inc.</p>
+<div class="logo"><img src="img/capricorn.svg" alt="Capricorn Labs"><div class="l1">Capricorn</div><div class="l2"><span>L</span><span>A</span><span>B</span><span>S</span></div><div class="l3">Designed in Switzerland</div><div class="l4">by René Nessler</div></div>
+<p class="copy">Inspector User’s Manual, version 1.0, December 2026<br>© 2026 Capricorn Labs. All rights reserved.</p>
+</section>
+</body></html>
