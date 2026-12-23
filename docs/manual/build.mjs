@@ -99,6 +99,10 @@ try {
   await render([])
   const pages = findPages()
   await render(pages)
+  // Chromium writes a chapter's bookmark title twice ("The WindowThe Window"). Halve it, and pad
+  // with spaces so that every byte offset in the file stays the same.
+  const pdf = readFileSync(out, 'latin1').replace(/\/Title \(([^()\n]+)\1\)/g, (all, title) => `/Title (${title})`.padEnd(all.length))
+  writeFileSync(out, pdf, 'latin1')
   if (findPages().join() !== pages.join()) throw new Error('Page numbers moved between the two passes')
   console.log(`${out}: ${toc.filter(t => t.n).length} chapters`)
 } finally {
