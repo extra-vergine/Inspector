@@ -1,0 +1,82 @@
+@font-face { font-family: "Manual"; font-weight: 400; src: url("fonts/Inter-Regular.woff2"); }
+@font-face { font-family: "Manual"; font-weight: 500; src: url("fonts/Inter-Medium.woff2"); }
+@font-face { font-family: "Manual"; font-weight: 600; src: url("fonts/Inter-SemiBold.woff2"); }
+@font-face { font-family: "Manual Display"; font-weight: 400; src: url("fonts/InterDisplay-Regular.woff2"); }
+@font-face { font-family: "Manual Display"; font-weight: 600; src: url("fonts/InterDisplay-SemiBold.woff2"); }
+@font-face { font-family: "Space Age"; src: url("../../Inspector/Resources/Fonts/SpaceAge.ttf"); }
+:root { --ink:#1b1d21; --soft:#5c626c; --line:#d5d8dd; --wash:#f3f4f6; --navy:#22324a; --amber:#b26a00; --red:#c9302a; --blue:#2c64c4; --purple:#7d3fc2; }
+@page { size: A4; margin: 22mm 22mm 24mm;
+  @bottom-left { content: "Inspector User’s Manual"; font: 8pt Manual, sans-serif; color: #5c626c; }
+  @bottom-right { content: counter(page); font: 8pt Manual, sans-serif; color: #5c626c; } }
+@page cover { margin: 0; @bottom-left { content: none; } @bottom-right { content: none; } }
+b { font-weight: 600; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; }
+body { margin: 0; font: 10pt/1.5 Manual, -apple-system, "Helvetica Neue", sans-serif; color: var(--ink); }
+section { break-before: page; }
+p { margin: 0 0 2.6mm; orphans: 3; widows: 3; }
+a { color: var(--blue); text-decoration: none; }
+h1, h2, h3 { font-family: "Manual Display", -apple-system, sans-serif; color: var(--navy); break-after: avoid; line-height: 1.2; }
+h1 { font-size: 24pt; font-weight: 600; letter-spacing: -.015em; margin: 0 0 6mm; }
+h1 .n { color: #98a0ac; font-weight: 400; margin-right: 3.5mm; }
+h2 { font-size: 13.5pt; font-weight: 600; margin: 7mm 0 2mm; }
+h3 { font-size: 10.5pt; margin: 0 0 1.5mm; }
+.lead { font-size: 12pt; line-height: 1.45; color: #3a4049; margin-bottom: 4.5mm; }
+code { font: .92em "DejaVu Sans Mono", Menlo, monospace; font-size: .88em; }
+ul, ol { margin: 0 0 3mm; padding-left: 5.5mm; } li { margin-bottom: 1.3mm; break-inside: avoid; } li::marker { color: var(--soft); }
+kbd { font: 500 .88em Manual, -apple-system, sans-serif; border: .25mm solid #c3c8d0; border-bottom-width: .5mm; border-radius: 1mm; padding: 0 1.2mm; background: #fafbfc; white-space: nowrap; letter-spacing: .04em; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 4mm; font-size: 9.3pt; line-height: 1.42; }
+th, td { text-align: left; vertical-align: top; padding: 1.7mm 3mm 1.7mm 0; border-bottom: .2mm solid var(--line); }
+tr { break-inside: avoid; } thead { display: table-header-group; }
+thead th { color: var(--soft); font-weight: 500; border-bottom: .3mm solid #9aa1ab; }
+tbody th { font-weight: 600; } .plain th { width: 32mm; } .split .plain th { width: 25mm; }
+table.keys td:first-child { width: 42mm; } table.k td:first-child { width: 31mm; } .split table.keys td:first-child { width: 33mm; }
+.num td:not(:first-child), .num th:not(:first-child) { width: 34mm; font-variant-numeric: tabular-nums; } .num td { padding-top: .6mm; padding-bottom: .6mm; }
+.red { color: var(--red); } .amber { color: var(--amber); } .blue { color: var(--blue); } .purple { color: var(--purple); }
+.note { background: var(--wash); border-radius: 1.5mm; padding: 3mm 4mm; margin: 3.5mm 0 4mm; break-inside: avoid; }
+.warn { background: #fdf3e2; }
+figure { margin: 3mm 0 4.5mm; break-inside: avoid; } figure img { display: block; width: 100%; border-radius: 1.2mm; }
+.finding div { display: grid; grid-template-columns: 72mm 1fr; gap: 5mm; align-items: start; }
+figcaption { font-size: 8.5pt; line-height: 1.4; color: var(--soft); margin-top: 1.8mm; }
+.split { display: grid; grid-template-columns: 1fr 50mm; gap: 8mm; } .split.wide { grid-template-columns: 1fr 62mm; }
+.split > div > h2:first-child { margin-top: 3mm; } .split > figure { margin-top: 4mm; }
+.shots { padding-top: 3.5mm; } .shots img { display: block; width: 100%; border-radius: 1.2mm; margin-bottom: 3mm; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; } .pair figure { margin-top: 1mm; }
+.steps { list-style: none; padding: 0; counter-reset: s; } .steps li { counter-increment: s; position: relative; padding-left: 10mm; min-height: 6.2mm; margin-bottom: 2.8mm; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: .1mm; width: 6mm; height: 6mm; border-radius: 50%; background: var(--navy); color: #fff; font-size: 8.5pt; font-weight: 600; line-height: 6mm; text-align: center; }
+.flow { color: var(--navy); font-weight: 500; }
+dl { margin: 0; } dt { font-weight: 600; break-after: avoid; } dd { margin: .6mm 0 3.6mm; break-inside: avoid; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; font-size: 9.3pt; }
+.legend ol { padding-left: 6.5mm; } .legend li::marker { font-weight: 600; color: var(--navy); }
+.cols { columns: 2; column-gap: 9mm; } .block { break-inside: avoid; margin-bottom: 4mm; }
+
+/* cover */
+.cover { page: cover; break-before: auto; height: 297mm; background: #737373; color: #fff; position: relative; overflow: hidden; }
+.cover-top { position: absolute; left: 22mm; top: 26mm; display: flex; align-items: center; gap: 8mm; }
+.cover-icon { width: 34mm; height: 34mm; }
+.cover-name { font: 40pt/1 "Space Age", sans-serif; } .cover-sub { font: 400 19pt/1.2 "Manual Display", sans-serif; margin-top: 3.5mm; }
+.cover-hero { position: absolute; left: 0; top: 88mm; width: 210mm; }
+.cover-foot { position: absolute; left: 22mm; right: 22mm; bottom: 18mm; display: flex; justify-content: space-between; align-items: flex-end; font-size: 10pt; }
+.lockup { display: flex; align-items: center; gap: 3mm; font: 10.5pt "Space Age", sans-serif; } .lockup img { height: 11mm; }
+
+/* contents */
+.toc-title { font: 600 24pt/1.2 "Manual Display", sans-serif; color: var(--navy); margin-bottom: 7mm; }
+.toc-list { columns: 2; column-gap: 12mm; } .toc-group { break-inside: avoid; margin-bottom: 4mm; }
+.toc a { display: flex; color: var(--ink); } .toc a .p { margin-left: auto; font-variant-numeric: tabular-nums; }
+.toc .c { font-weight: 600; margin-bottom: .5mm; } .toc .c .n { width: 8mm; color: var(--soft); font-weight: 400; }
+.toc .s { padding-left: 8mm; font-size: 9pt; line-height: 1.5; color: var(--soft); }
+
+/* the window figure */
+.win { position: relative; border-radius: 2mm; overflow: hidden; background: #2a2429; }
+.win .bar { height: 4.4mm; display: flex; align-items: center; gap: 1.1mm; padding-left: 2mm; color: #cfcbd0; font-size: 5.5pt; }
+.win .bar i { width: 1.7mm; height: 1.7mm; border-radius: 50%; } .win .bar span { position: absolute; left: 0; right: 0; text-align: center; }
+.win .cols3 { display: grid; grid-template-columns: 31mm 95mm 40mm; height: 77mm; }
+.win .left { background: #2b262c; padding: .6mm .8mm; height: 77mm; overflow: hidden; } .win .left img { width: 100%; border-radius: 0; margin-bottom: .5mm; }
+.win .clip { height: 8.2mm; overflow: hidden; }
+.win .mid2 img, .win .right img { border-radius: 0; } .win .mid2 { overflow: hidden; background: #737373; } .win .right { background: #282625; overflow: hidden; }
+.win .fake { border-radius: .7mm; background: #4a444b; color: #e8e6e9; font-size: 4.6pt; line-height: 2.9mm; height: 2.9mm; text-align: center; margin: .5mm .3mm; } .win .field { background: #1f1a1f; color: #9d979e; text-align: left; padding-left: 1mm; border: .15mm solid #56005a; line-height: 2.6mm; }
+.dot { position: absolute; width: 4.8mm; height: 4.8mm; margin: -2.4mm 0 0 -2.4mm; border-radius: 50%; background: #fff; color: var(--navy); border: .4mm solid var(--navy); font-size: 7.5pt; font-weight: 600; line-height: 4mm; text-align: center; }
+
+.logo { width: 56mm; margin: 14mm auto 8mm; text-align: center; font-family: "Space Age", sans-serif; line-height: 1.1; } .logo img { height: 27mm; display: block; margin: 0 auto 4mm; }
+.l1 { font-size: 23.5pt; white-space: nowrap; display: flex; justify-content: center; } .l2 { font-size: 23.5pt; display: flex; justify-content: space-between; margin-top: 1.5mm; } .l3 { font-size: 9.2pt; margin-top: 3mm; white-space: nowrap; } .l4 { font-size: 7pt; margin-top: 1mm; }
+.copy { text-align: center; color: var(--soft); font-size: 8.5pt; }
